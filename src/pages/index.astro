@@ -1,0 +1,184 @@
+---
+// 首页 - 极简个人名片（Three.js 雨景背景）
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="shin" hideFooter>
+  <section class="hero">
+    <div id="hero-canvas" class="hero-canvas"></div>
+    <div class="hero-veil"></div>
+
+    <div class="hero-content">
+      <h1 class="hero-name">
+        <piix-type
+          text="shin"
+          rows="20"
+          cell="12"
+          gap="0.08"
+          depth="2"
+          weight="700"
+          font="Inter, -apple-system, BlinkMacSystemFont, sans-serif"
+          shade="#7f9dff"
+          fit
+        >shin</piix-type>
+      </h1>
+
+      <p class="hero-signature">
+        <span id="signature" class="signature-text"></span>
+        <span class="signature-caret" aria-hidden="true"></span>
+      </p>
+    </div>
+
+    <piix-pal pal="bitbug" on="piix-type" hue="150"></piix-pal>
+  </section>
+</BaseLayout>
+
+<!-- Piixpal：像素小宠物库（bitbug 会沿文字轮廓行走） -->
+<script is:inline src="https://cdn.jsdelivr.net/npm/piixpal@0.4/piixpal.min.js"></script>
+
+<!-- 客户端脚本：Three.js 场景 + 签名动画 -->
+<script>
+  import { createHeroScene } from '../scripts/hero-scene.js';
+
+  const container = document.getElementById('hero-canvas');
+  if (container) {
+    requestAnimationFrame(() => createHeroScene(container));
+  }
+
+  // 签名：逐字打出 → 停留 → 逐字删除，循环
+  const signatureEl = document.getElementById('signature');
+  const signatureText = 'NON SEI DA SOLA';
+
+  if (signatureEl) {
+    let index = 0;
+    let deleting = false;
+
+    const render = () => {
+      signatureEl.textContent = signatureText.slice(0, index);
+    };
+
+    const tick = () => {
+      if (!deleting) {
+        index += 1;
+        render();
+
+        // 打满后停留，确保最后一个字母完整可见
+        if (index >= signatureText.length) {
+          deleting = true;
+          setTimeout(tick, 2400);
+          return;
+        }
+        setTimeout(tick, 120);
+      } else {
+        index -= 1;
+        render();
+
+        // 删空后停留，再重新打
+        if (index <= 0) {
+          deleting = false;
+          setTimeout(tick, 900);
+          return;
+        }
+        setTimeout(tick, 55);
+      }
+    };
+
+    render();
+    setTimeout(tick, 800);
+  }
+</script>
+
+<style>
+  .hero {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .hero-canvas {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    filter: grayscale(0) brightness(1);
+    transition: filter 0.6s ease;
+  }
+
+  /* 亮色主题：对场景本身去色 + 提亮（元素级 filter，WebGL 下稳定） */
+  :global(html[data-theme='light']) .hero-canvas {
+    filter: grayscale(0.75) brightness(1.5);
+  }
+
+  /* 亮色模式下再叠一层半透明灰白，压暗对比保证文字可读 */
+  .hero-veil {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: rgba(0, 0, 0, 0);
+    transition: background 0.6s ease;
+  }
+
+  :global(html[data-theme='light']) .hero-veil {
+    background: rgba(226, 230, 236, 0.55);
+  }
+
+  .hero-content {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    padding: 0 2rem;
+    max-width: 720px;
+  }
+
+  .hero-name {
+    margin: 0;
+    color: var(--text);
+    transition: color 0.4s ease;
+  }
+
+  .hero-name :global(piix-type) {
+    display: block;
+    margin: 0 auto;
+  }
+
+  .hero-signature {
+    margin-top: 2.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.15em;
+    font-family: 'Press Start 2P', monospace;
+    font-size: clamp(0.85rem, 2.6vw, 1.5rem);
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    color: var(--text);
+    min-height: 1.4em;
+    transition: color 0.4s ease;
+  }
+
+  .signature-text {
+    color: var(--text);
+  }
+
+  /* 方块光标，像素终端风格 */
+  .signature-caret {
+    width: 0.55em;
+    height: 0.9em;
+    background: currentColor;
+    animation: caretBlink 1s step-end infinite;
+  }
+
+  @keyframes caretBlink {
+    0%,
+    49% {
+      opacity: 1;
+    }
+    50%,
+    100% {
+      opacity: 0;
+    }
+  }
+</style>

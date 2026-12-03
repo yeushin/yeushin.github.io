@@ -1,0 +1,28 @@
+---
+// 博客文章动态路由 - /blog/[slug]/
+import { getCollection } from 'astro:content';
+import BlogPostLayout from '../../layouts/BlogPostLayout.astro';
+
+// 生成静态路径
+export async function getStaticPaths() {
+  const posts = await getCollection('posts');
+  return posts.map((post) => ({
+    params: { slug: post.slug },
+    props: { post },
+  }));
+}
+
+// 获取当前文章
+const { post } = Astro.props;
+const { Content } = await post.render();
+---
+
+<BlogPostLayout
+  title={post.data.title}
+  description={post.data.description}
+  publishDate={post.data.publishDate.toString()}
+  tags={post.data.tags}
+  cover={post.data.cover}
+>
+  <Content />
+</BlogPostLayout>

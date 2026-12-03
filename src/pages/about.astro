@@ -1,0 +1,251 @@
+---
+// 关于页面
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="关于我" description="了解一下我">
+  <section class="about-page">
+    <div class="container">
+      <div class="about-hero">
+        <div class="avatar">
+          <img src="/avatar.jpg" alt="shin" />
+          <span class="avatar-glow" aria-hidden="true"></span>
+        </div>
+        <h1>你好，我是 shin</h1>
+        <p class="tagline">软件开发</p>
+      </div>
+
+      <div class="about-content">
+        <div class="about-section">
+          <h2>关于这个博客</h2>
+          <p>
+            这里是我的个人博客，记录我在编程、设计和生活中的所思所感。
+            技术博客、学习笔记、项目复盘，以及一些不那么技术的想法。
+          </p>
+          <p>
+            本站使用 <strong>Astro</strong> 搭建，首页用 <strong>Three.js</strong> 做了一些 WebGL 动效，
+            部署在 <strong>GitHub Pages</strong> 上。
+          </p>
+        </div>
+
+        <div class="about-section">
+          <h2>技术栈</h2>
+          <div class="skills">
+            <span class="skill">Vue 3</span>
+            <span class="skill">React</span>
+            <span class="skill">TypeScript</span>
+            <span class="skill">Three.js</span>
+            <span class="skill">Node.js</span>
+            <span class="skill">Python</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  // 头像 hover：跟随指针的轻微 3D 倾斜 + 光斑位置
+  const avatar = document.querySelector('.avatar');
+
+  if (avatar) {
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (!reducedMotion) {
+      avatar.addEventListener('pointermove', (event) => {
+        const rect = avatar.getBoundingClientRect();
+        const x = (event.clientX - rect.left) / rect.width;
+        const y = (event.clientY - rect.top) / rect.height;
+
+        avatar.style.setProperty('--mx', `${x * 100}%`);
+        avatar.style.setProperty('--my', `${y * 100}%`);
+        avatar.style.setProperty('--ry', `${(x - 0.5) * 16}deg`);
+        avatar.style.setProperty('--rx', `${(0.5 - y) * 16}deg`);
+      });
+
+      avatar.addEventListener('pointerleave', () => {
+        avatar.style.setProperty('--rx', '0deg');
+        avatar.style.setProperty('--ry', '0deg');
+      });
+    }
+  }
+</script>
+
+<style>
+  .about-page {
+    padding-top: 140px;
+    padding-bottom: 4rem;
+  }
+
+  .about-hero {
+    text-align: center;
+    padding: 4rem 0 3rem;
+  }
+
+  .avatar {
+    position: relative;
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    margin: 0 auto 1.5rem;
+    transform: perspective(480px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transform-style: preserve-3d;
+    transition:
+      transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1),
+      box-shadow 0.45s ease;
+    will-change: transform;
+
+    img {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      box-sizing: border-box;
+      transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+
+    /* 悬停时从边缘浮出的渐变光环 */
+    &::before {
+      content: '';
+      position: absolute;
+      inset: -3px;
+      border-radius: 50%;
+      background: conic-gradient(
+        from 0deg,
+        rgba(110, 168, 255, 0) 0deg,
+        #6ea8ff 90deg,
+        #b388ff 180deg,
+        #7ef2ff 270deg,
+        rgba(110, 168, 255, 0) 360deg
+      );
+      opacity: 0;
+      transition: opacity 0.35s ease;
+      animation: avatar-spin 6s linear infinite;
+      animation-play-state: paused;
+      pointer-events: none;
+    }
+
+    &:hover {
+      transform: perspective(480px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg))
+        scale(1.05);
+      box-shadow:
+        0 16px 36px -14px rgba(92, 140, 255, 0.55),
+        0 0 26px -8px rgba(126, 200, 255, 0.45);
+
+      &::before {
+        opacity: 0.9;
+        animation-play-state: running;
+      }
+
+      img {
+        transform: scale(1.06);
+      }
+
+      .avatar-glow {
+        opacity: 0.85;
+      }
+    }
+  }
+
+  /* 跟随指针的柔光反射 */
+  .avatar-glow {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle at var(--mx, 32%) var(--my, 26%),
+      rgba(255, 255, 255, 0.5),
+      rgba(255, 255, 255, 0) 48%
+    );
+    mix-blend-mode: screen;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    pointer-events: none;
+  }
+
+  @keyframes avatar-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .avatar {
+      transition: box-shadow 0.35s ease;
+
+      &::before {
+        animation: none;
+      }
+
+      &:hover {
+        transform: none;
+
+        img {
+          transform: none;
+        }
+      }
+    }
+  }
+
+  .about-hero h1 {
+    font-size: clamp(1.75rem, 4vw, 2.5rem);
+    color: var(--heading);
+    font-weight: 700;
+    margin-bottom: 0.75rem;
+  }
+
+  .tagline {
+    color: var(--text-muted);
+    font-size: 1.125rem;
+  }
+
+  .about-content {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  .about-section {
+    margin-bottom: 3rem;
+  }
+
+  .about-section h2 {
+    font-size: 1.5rem;
+    color: var(--heading);
+    font-weight: 600;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .about-section p {
+    color: var(--text-body);
+    line-height: 1.8;
+    margin-bottom: 0.75rem;
+
+    strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+  }
+
+  .skills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .skill {
+    padding: 0.4rem 1rem;
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-body);
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+</style>

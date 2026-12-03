@@ -1,0 +1,136 @@
+/* ===== 全局重置 ===== */
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ===== 主题变量 ===== */
+:root {
+  --bg: #131315;
+  --surface: #17171a;
+  --surface-soft: rgba(255, 255, 255, 0.03);
+  --card: rgba(255, 255, 255, 0.02);
+  --card-hover: rgba(255, 255, 255, 0.04);
+  --text: #e8e8ea;
+  --heading: #f4f4f5;
+  --text-body: #c9c9cd;
+  --text-muted: #9a9aa0;
+  --text-dim: #6e6e74;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --chip-active-bg: #e8e8ea;
+  --chip-active-text: #131315;
+
+  /* Piixpal 小宠物层：压在导航栏（z-index 100）之下 */
+  --piix-z: 40;
+}
+
+html[data-theme='light'] {
+  --bg: #f2f3f5;
+  --surface: #ffffff;
+  --surface-soft: rgba(0, 0, 0, 0.03);
+  --card: #ffffff;
+  --card-hover: #f7f7f8;
+  --text: #1b1b1f;
+  --heading: #111114;
+  --text-body: #3d3d44;
+  --text-muted: #5f5f67;
+  --text-dim: #8a8a92;
+  --border: rgba(0, 0, 0, 0.1);
+  --border-strong: rgba(0, 0, 0, 0.2);
+  --chip-active-bg: #18181b;
+  --chip-active-text: #ffffff;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto, 'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.7;
+  min-height: 100vh;
+  overflow-x: hidden;
+  transition: background 0.4s ease, color 0.4s ease;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.3s ease;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+code {
+  font-family: 'JetBrains Mono', 'Fira Code', Consolas, Monaco, monospace;
+  font-size: 0.9em;
+}
+
+/* ===== 滚动条 ===== */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0a0a0f;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #27272a;
+  border-radius: 4px;
+
+  &:hover {
+    background: #3f3f46;
+  }
+}
+
+/* ===== 工具类 ===== */
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 2rem;
+}
+
+.glass {
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+}
+
+.gradient-text {
+  color: inherit;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1.25rem;
+  background: #e8e8ea;
+  color: #131315;
+  border-radius: 8px;
+  font-weight: 500;
+  transition: background 0.2s ease;
+  border: none;
+  cursor: pointer;
+
+  &:hover {
+    background: #ffffff;
+  }
+}

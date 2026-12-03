@@ -1,0 +1,23 @@
+# 构建产物
+dist/
+.astro/
+output/
+
+# 依赖
+node_modules/
+
+# 环境变量
+.env
+.env.production
+
+# 编辑器
+.vscode/
+.idea/
+.DS_Store
+
+# 日志
+*.log
+npm-debug.log*
+
+# 系统文件
+Thumbs.db
