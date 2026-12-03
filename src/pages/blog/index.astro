@@ -13,30 +13,25 @@ const allTags = new Set<string>();
 sortedPosts.forEach((post) => {
   (post.data.tags ?? []).forEach((tag) => allTags.add(tag));
 });
-
-// 当前筛选（由 URL query 参数控制）
-const selectedTag = Astro.url.searchParams.get('tag');
-const filteredPosts = selectedTag
-  ? sortedPosts.filter((p) => (p.data.tags ?? []).includes(selectedTag))
-  : sortedPosts;
 ---
 
-<BaseLayout title="博客" description="所有博客文章">
+<BaseLayout title="Blog" description="All blog posts">
   <section class="blog-list">
     <div class="container">
       <header class="list-header">
-        <h1>全部文章</h1>
-        <p class="post-count">共 {sortedPosts.length} 篇</p>
+        <h1>All posts</h1>
+        <p class="post-count" data-post-count>{sortedPosts.length} posts</p>
       </header>
 
-      <!-- 标签筛选 -->
+      <!-- 标签筛选：静态构建时读不到 query，实际筛选由页面底部脚本完成 -->
       {allTags.size > 0 && (
         <div class="tag-filter">
-          <a href="/blog/" class={`tag-chip ${!selectedTag ? 'active' : ''}`}>全部</a>
+          <a href="/blog/" class="tag-chip active" data-tag="">All</a>
           {Array.from(allTags).map((tag) => (
             <a
               href={`/blog/?tag=${encodeURIComponent(tag)}`}
-              class={`tag-chip ${selectedTag === tag ? 'active' : ''}`}
+              class="tag-chip"
+              data-tag={tag}
             >
               #{tag}
             </a>
@@ -45,45 +40,97 @@ const filteredPosts = selectedTag
       )}
 
       <!-- 文章列表 -->
-      {filteredPosts.length === 0 ? (
-        <div class="empty-state">
-          <p>没有找到相关文章</p>
-        </div>
-      ) : (
-        <div class="posts-list">
-          {filteredPosts.map((post) => {
-            const formattedDate = new Date(post.data.publishDate).toLocaleDateString('zh-CN', {
-              year: 'numeric',
-              month: 'long',
-              day: 'numeric',
-            });
-            return (
-              <a href={`/blog/${post.slug}/`} class="list-item">
-                <div class="item-date">
-                  <span class="day">{new Date(post.data.publishDate).getDate()}</span>
-                  <span class="month">
-                    {new Date(post.data.publishDate).toLocaleDateString('zh-CN', { month: 'short' })}
-                  </span>
+      <div class="posts-list">
+        {sortedPosts.map((post) => {
+          const tags = post.data.tags ?? [];
+          const date = new Date(post.data.publishDate);
+          const formattedDate = date.toLocaleDateString('en-US', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
+          });
+          return (
+            <a
+              href={`/blog/${post.slug}/`}
+              class="list-item"
+              data-tags={tags.join(',')}
+            >
+              <div class="item-date">
+                <span class="day">{date.getDate()}</span>
+                <span class="month">
+                  {date.toLocaleDateString('en-US', { month: 'short' })}
+                </span>
+              </div>
+              <div class="item-content">
+                <h2>{post.data.title}</h2>
+                {post.data.description && <p>{post.data.description}</p>}
+                <div class="item-meta">
+                  <span class="date">{formattedDate}</span>
+                  {tags.slice(0, 3).map((tag) => (
+                    <span class="tag">#{tag}</span>
+                  ))}
                 </div>
-                <div class="item-content">
-                  <h2>{post.data.title}</h2>
-                  {post.data.description && <p>{post.data.description}</p>}
-                  <div class="item-meta">
-                    <span class="date">{formattedDate}</span>
-                    {(post.data.tags ?? []).slice(0, 3).map((tag) => (
-                      <span class="tag">#{tag}</span>
-                    ))}
-                  </div>
-                </div>
-                <div class="item-arrow">→</div>
-              </a>
-            );
-          })}
-        </div>
-      )}
+              </div>
+              <div class="item-arrow">→</div>
+            </a>
+          );
+        })}
+      </div>
+
+      <div class="empty-state" data-empty hidden>
+        <p>No posts found.</p>
+      </div>
     </div>
   </section>
 </BaseLayout>
+
+<script>
+  // 静态站点无法在构建时读取 ?tag=，这里在客户端完成筛选和选中态
+  const chips = Array.from(document.querySelectorAll('.tag-chip')) as HTMLElement[];
+  const items = Array.from(document.querySelectorAll('.list-item')) as HTMLElement[];
+  const emptyState = document.querySelector('[data-empty]') as HTMLElement | null;
+  const countEl = document.querySelector('[data-post-count]') as HTMLElement | null;
+
+  const apply = (tag: string | null) => {
+    let visible = 0;
+
+    items.forEach((item) => {
+      const tags = (item.dataset.tags ?? '').split(',').filter(Boolean);
+      const show = !tag || tags.includes(tag);
+      item.hidden = !show;
+      if (show) visible += 1;
+    });
+
+    chips.forEach((chip) => {
+      chip.classList.toggle('active', (chip.dataset.tag || '') === (tag ?? ''));
+    });
+
+    if (countEl) {
+      countEl.textContent = `${visible} ${visible === 1 ? 'post' : 'posts'}`;
+    }
+    if (emptyState) {
+      emptyState.hidden = visible > 0;
+    }
+  };
+
+  const currentTag = () => new URLSearchParams(location.search).get('tag');
+
+  chips.forEach((chip) => {
+    chip.addEventListener('click', (event) => {
+      const e = event as MouseEvent;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+
+      e.preventDefault();
+      const tag = chip.dataset.tag || null;
+      const url = tag ? `/blog/?tag=${encodeURIComponent(tag)}` : '/blog/';
+      history.pushState({ tag }, '', url);
+      apply(tag);
+    });
+  });
+
+  window.addEventListener('popstate', () => apply(currentTag()));
+  apply(currentTag());
+</script>
 
 <style>
   .blog-list {
@@ -139,6 +186,18 @@ const filteredPosts = selectedTag
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
+  }
+
+  /* hidden 属性会被 display:flex 覆盖，这里显式隐藏 */
+  .list-item[hidden],
+  .empty-state[hidden] {
+    display: none;
+  }
+
+  .empty-state {
+    padding: 4rem 0;
+    text-align: center;
+    color: var(--text-muted);
   }
 
   .list-item {
