@@ -15,18 +15,18 @@ sortedPosts.forEach((post) => {
 });
 ---
 
-<BaseLayout title="Blog" description="All blog posts">
+<BaseLayout title="Blog" titleKey="blog.metaTitle" description="All blog posts" descriptionKey="blog.metaDesc">
   <section class="blog-list">
     <div class="container">
       <header class="list-header">
-        <h1>All posts</h1>
+        <h1 data-i18n="blog.heading">All posts</h1>
         <p class="post-count" data-post-count>{sortedPosts.length} posts</p>
       </header>
 
-      <!-- 标签筛选：静态构建时读不到 query，实际筛选由页面底部脚本完成 -->
+      <!-- 标签筛选：静态构建时读不到 query，实际筛选与选中态由客户端脚本完成 -->
       {allTags.size > 0 && (
         <div class="tag-filter">
-          <a href="/blog/" class="tag-chip active" data-tag="">All</a>
+          <a href="/blog/" class="tag-chip active" data-tag="" data-i18n="blog.all">All</a>
           {Array.from(allTags).map((tag) => (
             <a
               href={`/blog/?tag=${encodeURIComponent(tag)}`}
@@ -44,16 +44,12 @@ sortedPosts.forEach((post) => {
         {sortedPosts.map((post) => {
           const tags = post.data.tags ?? [];
           const date = new Date(post.data.publishDate);
-          const formattedDate = date.toLocaleDateString('en-US', {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric',
-          });
           return (
             <a
               href={`/blog/${post.slug}/`}
               class="list-item"
-              data-tags={tags.join(',')}
+              data-tags={JSON.stringify(tags)}
+              data-date={post.data.publishDate.toISOString()}
             >
               <div class="item-date">
                 <span class="day">{date.getDate()}</span>
@@ -65,7 +61,13 @@ sortedPosts.forEach((post) => {
                 <h2>{post.data.title}</h2>
                 {post.data.description && <p>{post.data.description}</p>}
                 <div class="item-meta">
-                  <span class="date">{formattedDate}</span>
+                  <span class="date meta-date">
+                    {date.toLocaleDateString('en-US', {
+                      year: 'numeric',
+                      month: 'long',
+                      day: 'numeric',
+                    })}
+                  </span>
                   {tags.slice(0, 3).map((tag) => (
                     <span class="tag">#{tag}</span>
                   ))}
@@ -78,27 +80,49 @@ sortedPosts.forEach((post) => {
       </div>
 
       <div class="empty-state" data-empty hidden>
-        <p>No posts found.</p>
+        <p data-i18n="blog.empty">No posts found.</p>
       </div>
     </div>
   </section>
 </BaseLayout>
 
 <script>
-  // 静态站点无法在构建时读取 ?tag=，这里在客户端完成筛选和选中态
+  // 静态站点无法在构建时读取 ?tag=，这里在客户端完成筛选、选中态与日期本地化
+  import { getLang, t, type Lang } from '../../i18n/ui';
+
   const chips = Array.from(document.querySelectorAll('.tag-chip')) as HTMLElement[];
   const items = Array.from(document.querySelectorAll('.list-item')) as HTMLElement[];
   const emptyState = document.querySelector('[data-empty]') as HTMLElement | null;
   const countEl = document.querySelector('[data-post-count]') as HTMLElement | null;
 
-  const apply = (tag: string | null) => {
+  const apply = (tag: string | null, lang: Lang = getLang()) => {
     let visible = 0;
 
     items.forEach((item) => {
-      const tags = (item.dataset.tags ?? '').split(',').filter(Boolean);
+      const tags = JSON.parse(item.dataset.tags || '[]') as string[];
       const show = !tag || tags.includes(tag);
       item.hidden = !show;
       if (show) visible += 1;
+
+      const iso = item.dataset.date;
+      if (iso) {
+        const date = new Date(iso);
+        if (!Number.isNaN(date.getTime())) {
+          const locale = lang === 'zh' ? 'zh-CN' : 'en-US';
+          const day = item.querySelector('.day');
+          const month = item.querySelector('.month');
+          const metaDate = item.querySelector('.meta-date');
+          if (day) day.textContent = String(date.getDate());
+          if (month) month.textContent = date.toLocaleDateString(locale, { month: 'short' });
+          if (metaDate) {
+            metaDate.textContent = date.toLocaleDateString(locale, {
+              year: 'numeric',
+              month: 'long',
+              day: 'numeric',
+            });
+          }
+        }
+      }
     });
 
     chips.forEach((chip) => {
@@ -106,7 +130,8 @@ sortedPosts.forEach((post) => {
     });
 
     if (countEl) {
-      countEl.textContent = `${visible} ${visible === 1 ? 'post' : 'posts'}`;
+      const key = visible === 1 ? 'blog.count.one' : 'blog.count.other';
+      countEl.textContent = t(key, lang).replace('{n}', String(visible));
     }
     if (emptyState) {
       emptyState.hidden = visible > 0;
@@ -128,6 +153,7 @@ sortedPosts.forEach((post) => {
     });
   });
 
+  document.addEventListener('languagechange', () => apply(currentTag(), getLang()));
   window.addEventListener('popstate', () => apply(currentTag()));
   apply(currentTag());
 </script>

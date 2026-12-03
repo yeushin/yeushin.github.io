@@ -6,13 +6,17 @@ import Footer from '../components/Footer.astro';
 
 interface Props {
   title?: string;
+  titleKey?: string;
   description?: string;
+  descriptionKey?: string;
   hideFooter?: boolean;
 }
 
 const {
   title = 'shin',
+  titleKey,
   description = 'A personal tech blog built with Astro and Three.js',
+  descriptionKey,
   hideFooter = false,
 } = Astro.props;
 
@@ -24,8 +28,8 @@ const isHome = Astro.url.pathname === '/';
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{title}</title>
-    <meta name="description" content={description} />
+    <title data-i18n-title={titleKey}>{title}</title>
+    <meta name="description" content={description} data-i18n-meta={descriptionKey} />
     <link rel="icon" type="image/png" href="/logo.png" />
     <link rel="alternate" type="application/rss+xml" href="/rss.xml" title="RSS" />
 
@@ -58,6 +62,9 @@ const isHome = Astro.url.pathname === '/';
       <slot />
     </main>
     {!hideFooter && <Footer />}
+    <script>
+      import '../scripts/i18n.js';
+    </script>
   </body>
 </html>
 

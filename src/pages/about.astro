@@ -3,7 +3,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
-<BaseLayout title="About" description="A little about me">
+<BaseLayout title="About" titleKey="about.metaTitle" description="A little about me" descriptionKey="about.metaDesc">
   <section class="about-page">
     <div class="container">
       <div class="about-hero">
@@ -11,26 +11,23 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           <img src="/avatar.jpg" alt="shin" />
           <span class="avatar-glow" aria-hidden="true"></span>
         </div>
-        <h1>Hi, I'm shin</h1>
-        <p class="tagline">Software Developer</p>
+        <h1 data-i18n="about.hi">Hi, I'm shin</h1>
+        <p class="tagline" data-i18n="about.tagline">Software Developer</p>
       </div>
 
       <div class="about-content">
         <div class="about-section">
-          <h2>About this blog</h2>
-          <p>
+          <h2 data-i18n="about.section1">About this blog</h2>
+          <p data-i18n="about.p1">
             This is my personal blog, where I write about programming, design, and life.
-            Expect technical notes, learning logs, project retrospectives, and the occasional
-            non-technical thought.
           </p>
-          <p>
-            Built with <strong>Astro</strong>, with some WebGL effects on the homepage powered by
-            <strong>Three.js</strong>. Deployed on <strong>GitHub Pages</strong>.
+          <p data-i18n-html="about.p2">
+            Built with <strong>Astro</strong> and <strong>Three.js</strong>, deployed on <strong>GitHub Pages</strong>.
           </p>
         </div>
 
         <div class="about-section">
-          <h2>Tech Stack</h2>
+          <h2 data-i18n="about.stack">Tech Stack</h2>
           <div class="skills">
             <span class="skill">Vue 3</span>
             <span class="skill">React</span>
