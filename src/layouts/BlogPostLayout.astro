@@ -66,11 +66,12 @@ const formattedDate = new Date(publishDate).toLocaleDateString('en-US', {
 
 <style>
   .blog-post {
-    padding-top: 80px;
+    /* 固定导航栏高度约 84px，这里留出安全间距，避免头部内容被遮挡 */
+    padding-top: 108px;
   }
 
   .post-header {
-    padding: 4rem 0 2rem;
+    padding: 2.5rem 0 2rem;
     background: var(--surface);
     border-bottom: 1px solid var(--border);
   }
