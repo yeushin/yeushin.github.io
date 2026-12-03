@@ -29,12 +29,13 @@ export const ui = {
     'about.metaTitle': 'About',
     'about.metaDesc': 'A little about me',
     'about.hi': "Hi, I'm shin",
-    'about.tagline': 'Software Developer',
-    'about.section1': 'About this blog',
+    'about.tagline': 'iOS & Web Developer',
+    'about.section1': 'About me',
     'about.p1':
-      'This is my personal blog, where I write about programming, design, and life. Expect technical notes, learning logs, project retrospectives, and the occasional non-technical thought.',
+      "I'm a developer with 10 years of experience across iOS and the web. I've worked on client architecture, hybrid containers, payment modules, and engineering tooling — and I still enjoy taking an idea all the way to production.",
     'about.p2':
-      'Built with <strong>Astro</strong>, with some WebGL effects on the homepage powered by <strong>Three.js</strong>. Deployed on <strong>GitHub Pages</strong>.',
+      'This blog is where I write about programming, design, and life — technical notes, learning logs, project retrospectives, and the occasional non-technical thought.',
+    'about.skill.miniprogram': 'WeChat Mini Program',
     'about.stack': 'Tech Stack',
   },
   zh: {
@@ -61,12 +62,13 @@ export const ui = {
     'about.metaTitle': '关于我',
     'about.metaDesc': '了解一下我',
     'about.hi': '你好，我是 shin',
-    'about.tagline': '软件开发',
-    'about.section1': '关于这个博客',
+    'about.tagline': 'iOS / Web 前端开发工程师',
+    'about.section1': '关于我',
     'about.p1':
-      '这里是我的个人博客，记录我在编程、设计和生活中的所思所感。技术博客、学习笔记、项目复盘，以及一些不那么技术的想法。',
+      '我是一名有 10 年经验的双端开发者，长期从事 iOS 原生与 Web 前端开发。做过客户端组件化、Hybrid 容器、支付模块和工程化建设，也喜欢把一个想法一路做到上线。',
     'about.p2':
-      '本站使用 <strong>Astro</strong> 搭建，首页用 <strong>Three.js</strong> 做了一些 WebGL 动效，部署在 <strong>GitHub Pages</strong> 上。',
+      '这个博客用来记录我在编程、设计和生活中的思考——技术笔记、学习记录、项目复盘，以及一些不那么技术的想法。',
+    'about.skill.miniprogram': '微信小程序',
     'about.stack': '技术栈',
   },
 } as const;
