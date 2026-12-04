@@ -31,10 +31,14 @@ export const ui = {
     'about.hi': "Hi, I'm shin",
     'about.tagline': 'iOS & Web Developer',
     'about.section1': 'About me',
-    'about.p1':
-      "I'm a developer working across iOS and the web. I've worked on client architecture, hybrid containers, payment modules, and engineering tooling — and I still enjoy taking an idea all the way to production.",
+    'about.p1': 'Hello, welcome to my blog.',
     'about.p2':
-      'This blog is where I write about programming, design, and life — technical notes, learning logs, project retrospectives, and the occasional non-technical thought.',
+      'A developer who loves programming — curious about technology and enjoys the process of creating.',
+    'about.p3':
+      'This is where I record my thoughts on tech, design, and life: sometimes something learned, sometimes a project retrospective, sometimes just a spark of insight from a passing moment.',
+    'about.p4':
+      'I hope to leave a trail of thinking in words, so that every exploration can be traced back.',
+    'about.note': 'Stay curious, keep creating.',
     'about.skill.miniprogram': 'WeChat Mini Program',
     'about.stack': 'Tech Stack',
 
@@ -71,10 +75,12 @@ export const ui = {
     'about.hi': '你好，我是 shin',
     'about.tagline': 'iOS / Web 前端开发工程师',
     'about.section1': '关于我',
-    'about.p1':
-      '我是一名双端开发者，日常覆盖 iOS 原生与 Web 前端。做过客户端组件化、Hybrid 容器、支付模块和工程化建设，也喜欢把一个想法一路做到上线。',
-    'about.p2':
-      '这个博客用来记录我在编程、设计和生活中的思考——技术笔记、学习记录、项目复盘，以及一些不那么技术的想法。',
+    'about.p1': '你好，欢迎来到我的博客。',
+    'about.p2': '一名热爱编程的开发者，喜欢探索技术，也享受创造的过程。',
+    'about.p3':
+      '这里记录着我在技术、设计与生活中的点滴思考。有时是一次学习的收获，有时是一个项目的总结，也可能只是某个瞬间的灵感与感悟。',
+    'about.p4': '希望通过文字留下思考，也让每一次探索都有迹可循。',
+    'about.note': 'Stay curious, keep creating.',
     'about.skill.miniprogram': '微信小程序',
     'about.stack': '技术栈',
 

@@ -29,12 +29,17 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       <div class="about-content">
         <div class="about-section" id="about-me">
           <h2 data-i18n="about.section1">About me</h2>
-          <p data-i18n="about.p1">
-            I'm a developer working across iOS and the web — building apps and frontends, and still enjoying the craft.
-          </p>
+          <p data-i18n="about.p1">你好，欢迎来到我的博客。</p>
           <p data-i18n="about.p2">
-            This blog is where I write about programming, design, and life.
+            一名热爱编程的开发者，喜欢探索技术，也享受创造的过程。
           </p>
+          <p data-i18n="about.p3">
+            这里记录着我在技术、设计与生活中的点滴思考。有时是一次学习的收获，有时是一个项目的总结，也可能只是某个瞬间的灵感与感悟。
+          </p>
+          <p data-i18n="about.p4">
+            希望通过文字留下思考，也让每一次探索都有迹可循。
+          </p>
+          <p class="about-note" data-i18n="about.note">Stay curious, keep creating.</p>
         </div>
 
         <div class="about-section">
@@ -353,6 +358,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       color: var(--text);
       font-weight: 600;
     }
+  }
+
+  .about-note {
+    font-style: italic;
+    color: var(--text-muted);
+    margin-top: 1.25rem;
   }
 
   .skills {
