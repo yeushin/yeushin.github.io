@@ -30,7 +30,8 @@ const isHome = Astro.url.pathname === '/';
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title data-i18n-title={titleKey}>{title}</title>
     <meta name="description" content={description} data-i18n-meta={descriptionKey} />
-    <link rel="icon" type="image/png" href="/logo.png" />
+    <link rel="icon" href="/favicon.ico" sizes="128x128" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="alternate" type="application/rss+xml" href="/rss.xml" title="RSS" />
 
     <!-- 字体 -->

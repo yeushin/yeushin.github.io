@@ -37,6 +37,13 @@ export const ui = {
       'This blog is where I write about programming, design, and life — technical notes, learning logs, project retrospectives, and the occasional non-technical thought.',
     'about.skill.miniprogram': 'WeChat Mini Program',
     'about.stack': 'Tech Stack',
+
+    'notfound.metaTitle': 'Page not found',
+    'notfound.metaDesc': 'This page could not be found',
+    'notfound.title': 'Lost in the rain',
+    'notfound.desc': 'This link may have drifted away, or the page has moved. Check the address, or head back home.',
+    'notfound.home': 'Back home',
+    'notfound.blog': 'Read the blog',
   },
   zh: {
     'nav.home': '首页',
@@ -70,6 +77,13 @@ export const ui = {
       '这个博客用来记录我在编程、设计和生活中的思考——技术笔记、学习记录、项目复盘，以及一些不那么技术的想法。',
     'about.skill.miniprogram': '微信小程序',
     'about.stack': '技术栈',
+
+    'notfound.metaTitle': '页面走丢了',
+    'notfound.metaDesc': '没有找到这个页面',
+    'notfound.title': '页面被雨冲走了',
+    'notfound.desc': '这条链接可能飘走了，也可能是页面搬了家。检查一下地址，或者回到首页。',
+    'notfound.home': '回到首页',
+    'notfound.blog': '去看看博客',
   },
 } as const;
 

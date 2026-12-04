@@ -1,0 +1,293 @@
+---
+// 404 页面：像素小怪物 gloop + 雨夜风格
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Page not found"
+  titleKey="notfound.metaTitle"
+  description="This page could not be found"
+  descriptionKey="notfound.metaDesc"
+  hideFooter
+>
+  <section class="notfound">
+    <div class="nf-glow" aria-hidden="true"></div>
+    <div class="nf-grid" aria-hidden="true"></div>
+
+    <div class="nf-content">
+      <p class="nf-label">ERROR 404</p>
+
+      <p class="nf-code" aria-hidden="true">404</p>
+
+      <div class="nf-sprite" aria-hidden="true">
+        <piix-sprite name="gloop" size="176" hue="205"></piix-sprite>
+      </div>
+
+      <h1 class="nf-title" data-i18n="notfound.title">Lost in the rain</h1>
+      <p class="nf-desc" data-i18n="notfound.desc">
+        This link may have drifted away, or the page has moved. Check the address, or head back home.
+      </p>
+
+      <div class="nf-actions">
+        <a class="nf-btn nf-btn--primary" href="/">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 12H5M11 18l-6-6 6-6" />
+          </svg>
+          <span data-i18n="notfound.home">Back home</span>
+        </a>
+        <a class="nf-btn nf-btn--ghost" href="/blog/">
+          <span data-i18n="notfound.blog">Read the blog</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
+        </a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script is:inline src="https://cdn.jsdelivr.net/npm/piixpal@0.4/piixpal.min.js"></script>
+
+<style>
+  .notfound {
+    position: relative;
+    min-height: 100svh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 7.5rem 2rem 4rem;
+    overflow: hidden;
+  }
+
+  /* 中央冷光 */
+  .nf-glow {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 55% 45% at 50% 42%, rgba(127, 157, 255, 0.16), transparent 70%),
+      radial-gradient(ellipse 40% 35% at 50% 85%, rgba(127, 157, 255, 0.07), transparent 70%);
+    pointer-events: none;
+  }
+
+  /* 淡淡的像素网格 */
+  .nf-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 48px 48px;
+    -webkit-mask-image: radial-gradient(ellipse 65% 55% at 50% 45%, #000 10%, transparent 75%);
+    mask-image: radial-gradient(ellipse 65% 55% at 50% 45%, #000 10%, transparent 75%);
+    opacity: 0.55;
+    pointer-events: none;
+  }
+
+  .nf-content {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    max-width: 560px;
+  }
+
+  .nf-label {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.24em;
+    color: #7f9dff;
+    margin-bottom: 1.75rem;
+    opacity: 0;
+    animation: nfFadeUp 0.7s ease forwards;
+  }
+
+  .nf-code {
+    font-family: 'Press Start 2P', monospace;
+    font-size: clamp(3.5rem, 13vw, 6.5rem);
+    line-height: 1;
+    color: var(--heading);
+    text-shadow: 6px 6px 0 rgba(127, 157, 255, 0.38);
+    letter-spacing: 0.02em;
+    opacity: 0;
+    animation: nfFadeUp 0.7s ease 0.08s forwards;
+  }
+
+  .nf-sprite {
+    margin: 0 0 0.25rem;
+    opacity: 0;
+    animation:
+      nfFadeIn 0.8s ease 0.35s forwards,
+      nfFloat 4s ease-in-out 1.2s infinite;
+    filter: drop-shadow(0 18px 32px rgba(0, 0, 0, 0.32));
+  }
+
+  :global(html[data-theme='light']) .nf-sprite {
+    filter: drop-shadow(0 18px 32px rgba(60, 80, 160, 0.18));
+  }
+
+  .nf-title {
+    font-family: 'Space Grotesk', 'Inter', sans-serif;
+    font-size: clamp(1.6rem, 4.5vw, 2.4rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--heading);
+    margin-top: 0.75rem;
+    opacity: 0;
+    animation: nfFadeUp 0.7s ease 0.45s forwards;
+  }
+
+  .nf-desc {
+    margin-top: 0.9rem;
+    max-width: 30rem;
+    color: var(--text-muted);
+    font-size: 0.98rem;
+    line-height: 1.75;
+    opacity: 0;
+    animation: nfFadeUp 0.7s ease 0.55s forwards;
+  }
+
+  .nf-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 2.25rem;
+    opacity: 0;
+    animation: nfFadeUp 0.7s ease 0.65s forwards;
+  }
+
+  .nf-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.7rem 1.35rem;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    border: 1px solid transparent;
+    transition:
+      transform 0.25s ease,
+      background 0.25s ease,
+      border-color 0.25s ease,
+      box-shadow 0.25s ease;
+  }
+
+  .nf-btn:hover {
+    transform: translateY(-2px);
+  }
+
+  .nf-btn--primary {
+    background: #7f9dff;
+    color: #10121a;
+  }
+
+  .nf-btn--primary:hover {
+    background: #93adff;
+    box-shadow: 0 10px 28px rgba(127, 157, 255, 0.3);
+  }
+
+  .nf-btn--ghost {
+    border-color: var(--border-strong);
+    background: var(--surface-soft);
+    color: var(--text);
+  }
+
+  .nf-btn--ghost:hover {
+    border-color: rgba(127, 157, 255, 0.45);
+    color: #7f9dff;
+    background: rgba(127, 157, 255, 0.06);
+  }
+
+  .nf-btn svg {
+    flex-shrink: 0;
+    transition: transform 0.25s ease;
+  }
+
+  .nf-btn--primary:hover svg {
+    transform: translateX(-3px);
+  }
+
+  .nf-btn--ghost:hover svg {
+    transform: translateX(3px);
+  }
+
+  @keyframes nfFadeUp {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes nfFadeIn {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes nfFloat {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-10px);
+    }
+  }
+
+  @media (max-width: 480px) {
+    .notfound {
+      padding-top: 6rem;
+      padding-bottom: 2.25rem;
+    }
+
+    .nf-code {
+      font-size: clamp(3rem, 15vw, 4.5rem);
+      text-shadow: 4px 4px 0 rgba(127, 157, 255, 0.38);
+    }
+
+    .nf-sprite {
+      margin-top: 0.25rem;
+    }
+
+    .nf-actions {
+      flex-wrap: nowrap;
+      width: auto;
+      max-width: none;
+      gap: 0.6rem;
+      margin-top: 1.6rem;
+    }
+
+    .nf-btn {
+      width: auto;
+      padding: 0.65rem 1rem;
+      font-size: 0.85rem;
+      white-space: nowrap;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nf-label,
+    .nf-code,
+    .nf-sprite,
+    .nf-title,
+    .nf-desc,
+    .nf-actions {
+      opacity: 1;
+      animation: none;
+    }
+
+    .nf-btn,
+    .nf-btn svg {
+      transition: none;
+    }
+  }
+</style>
