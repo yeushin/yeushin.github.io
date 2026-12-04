@@ -10,6 +10,13 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     </div>
 
     <div class="container">
+      <!-- pip 小鸟：在整页的文本标签（标题/副标题/段落/技能标签）之间跳跃栖息 -->
+      <piix-pal
+        pal="pip"
+        on=".about-hero h1, .about-hero .tagline, .about-section h2, .about-section p, .skill"
+        aria-hidden="true"
+      ></piix-pal>
+
       <div class="about-hero">
         <div class="avatar">
           <img src="/avatar.jpg" alt="shin" />
@@ -20,12 +27,6 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       </div>
 
       <div class="about-content">
-        <piix-pal
-          pal="pip"
-          on="#about-me h2, #about-me p, .about-section h2, .skill"
-          aria-hidden="true"
-        ></piix-pal>
-
         <div class="about-section" id="about-me">
           <h2 data-i18n="about.section1">About me</h2>
           <p data-i18n="about.p1">
@@ -58,15 +59,16 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   </section>
 </BaseLayout>
 
-<!-- Piixpal：点阵图随指针散开；pip 小鸟在标题、正文与技能标签之间随机跳跃 -->
+<!-- Piixpal：点阵图随指针散开；pip 小鸟在 About me 标题与技能标签之间跳跃 -->
 <script is:inline src="/vendor/piixpal/piixpal.min.js"></script>
 
 <script>
   // 头像 hover：跟随指针的轻微 3D 倾斜 + 光斑位置
   const avatar = document.querySelector('.avatar');
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   if (avatar) {
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
     if (!reducedMotion) {
       avatar.addEventListener('pointermove', (event) => {
         const rect = avatar.getBoundingClientRect();
@@ -86,10 +88,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     }
   }
 
-  // pip：每隔几秒随机飞往页面上的文字段落
+  // pip：每隔几秒随机跳到页面上的某个文字标签（标题 / 副标题 / 段落 / 技能标签）
   const pip = document.querySelector('piix-pal[pal="pip"]');
 
-  if (pip && !reducedMotion) {
+  if (pip && !document.documentElement.dataset.pipHop) {
     let hopTimer = 0;
 
     const scheduleHop = () => {
@@ -98,14 +100,24 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
       hopTimer = window.setTimeout(
         () => {
-          if (pip.actor) pip.poke?.();
+          try {
+            pip.poke?.();
+          } catch {}
           scheduleHop();
         },
         4000 + Math.random() * 4000
       );
     };
 
-    scheduleHop();
+    // 等 piixpal 完成挂载后再开始跳跃
+    const start = () => {
+      if (pip.actor) scheduleHop();
+      else window.setTimeout(start, 500);
+    };
+
+    document.documentElement.dataset.pipHop = '1';
+    start();
+
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) clearTimeout(hopTimer);
       else scheduleHop();
