@@ -52,9 +52,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   </section>
 </BaseLayout>
 
-<script>
-  import '../scripts/image-fx.js';
+<!-- Piixpal image-fx：点阵图会随指针散开、闪烁并扫描 -->
+<script is:inline src="/vendor/piixpal/dist/c/image-fx.min.js"></script>
 
+<script>
   // 头像 hover：跟随指针的轻微 3D 倾斜 + 光斑位置
   const avatar = document.querySelector('.avatar');
 
@@ -98,7 +99,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     width: min(44vw, 560px);
     aspect-ratio: 1;
     opacity: 0.62;
-    pointer-events: none;
+    pointer-events: auto;
     -webkit-mask-image: radial-gradient(circle at 46% 46%, #000 38%, transparent 78%);
     mask-image: radial-gradient(circle at 46% 46%, #000 38%, transparent 78%);
   }
@@ -115,6 +116,18 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   .about-page .container {
     position: relative;
     z-index: 1;
+  }
+
+  /* 让指针能穿过 hero 区域与左侧点阵图交互，正文和头像仍保持可操作 */
+  @media (min-width: 821px) {
+    .about-page .container {
+      pointer-events: none;
+    }
+
+    .about-page .avatar,
+    .about-page .about-content {
+      pointer-events: auto;
+    }
   }
 
   @media (max-width: 1024px) {
