@@ -22,7 +22,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       <div class="about-content">
         <piix-pal
           pal="pip"
-          on="#about-me h2, .skill"
+          on="#about-me h2, #about-me p, .about-section h2, .skill"
           aria-hidden="true"
         ></piix-pal>
 
@@ -58,16 +58,15 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   </section>
 </BaseLayout>
 
-<!-- Piixpal：点阵图随指针散开；pip 小鸟在 About me 标题与技能标签之间跳跃 -->
+<!-- Piixpal：点阵图随指针散开；pip 小鸟在标题、正文与技能标签之间随机跳跃 -->
 <script is:inline src="/vendor/piixpal/piixpal.min.js"></script>
 
 <script>
   // 头像 hover：跟随指针的轻微 3D 倾斜 + 光斑位置
   const avatar = document.querySelector('.avatar');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   if (avatar) {
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
     if (!reducedMotion) {
       avatar.addEventListener('pointermove', (event) => {
         const rect = avatar.getBoundingClientRect();
@@ -85,6 +84,32 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         avatar.style.setProperty('--ry', '0deg');
       });
     }
+  }
+
+  // pip：每隔几秒随机飞往页面上的文字段落
+  const pip = document.querySelector('piix-pal[pal="pip"]');
+
+  if (pip && !reducedMotion) {
+    let hopTimer = 0;
+
+    const scheduleHop = () => {
+      clearTimeout(hopTimer);
+      if (document.hidden) return;
+
+      hopTimer = window.setTimeout(
+        () => {
+          if (pip.actor) pip.poke?.();
+          scheduleHop();
+        },
+        4000 + Math.random() * 4000
+      );
+    };
+
+    scheduleHop();
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) clearTimeout(hopTimer);
+      else scheduleHop();
+    });
   }
 </script>
 
