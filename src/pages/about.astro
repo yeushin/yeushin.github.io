@@ -144,6 +144,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     aspect-ratio: 1;
     opacity: 0.62;
     pointer-events: auto;
+    /* 点阵由黑底图片生成，screen 混合让黑底与页面背景融为一体 */
+    mix-blend-mode: screen;
     /* 暗黑→浅色：立刻消失；浅色→暗黑：等页面变黑后再淡入 */
     transition:
       opacity 0.9s ease 0.45s,
