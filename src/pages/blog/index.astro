@@ -196,7 +196,8 @@ sortedPosts.forEach((post) => {
     border: 1px solid var(--border);
     transition: all 0.3s ease;
 
-    &:hover {
+    /* 选中态优先于 hover：移动端点按后 hover 会残留 */
+    &:not(.active):hover {
       color: var(--text);
       border-color: var(--border-strong);
     }
