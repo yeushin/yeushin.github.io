@@ -31,7 +31,6 @@ export const ui = {
     'about.hi': "Hi, I'm shin",
     'about.tagline': 'iOS & Web Developer',
     'about.section1': 'About me',
-    'about.p1': 'Hello, welcome to my blog.',
     'about.p2':
       'A developer who loves programming — curious about technology and enjoys the process of creating.',
     'about.p3':
@@ -75,7 +74,6 @@ export const ui = {
     'about.hi': '你好，我是 shin',
     'about.tagline': 'iOS / Web 前端开发工程师',
     'about.section1': '关于我',
-    'about.p1': '你好，欢迎来到我的博客。',
     'about.p2': '一名热爱编程的开发者，喜欢探索技术，也享受创造的过程。',
     'about.p3':
       '这里记录着我在技术、设计与生活中的点滴思考。有时是一次学习的收获，有时是一个项目的总结，也可能只是某个瞬间的灵感与感悟。',
