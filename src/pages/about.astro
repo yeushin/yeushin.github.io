@@ -89,14 +89,24 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   }
 
   // pip：每隔几秒随机跳到页面上的某个文字标签（标题 / 副标题 / 段落 / 技能标签）
+  // 仅在暗黑模式下显示与活动
   const pip = document.querySelector('piix-pal[pal="pip"]');
 
   if (pip && !document.documentElement.dataset.pipHop) {
     let hopTimer = 0;
 
+    const isDark = () => document.documentElement.dataset.theme !== 'light';
+
+    // actor 被挂到独立的 shadow host 上，隐藏 host 即可隐藏小鸟
+    const setPipVisible = (visible) => {
+      const node = pip.actor?.node;
+      const host = node?.getRootNode?.()?.host;
+      if (host) host.style.visibility = visible ? '' : 'hidden';
+    };
+
     const scheduleHop = () => {
       clearTimeout(hopTimer);
-      if (document.hidden) return;
+      if (!isDark() || document.hidden) return;
 
       hopTimer = window.setTimeout(
         () => {
@@ -111,13 +121,23 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
     // 等 piixpal 完成挂载后再开始跳跃
     const start = () => {
-      if (pip.actor) scheduleHop();
-      else window.setTimeout(start, 500);
+      if (pip.actor) {
+        setPipVisible(isDark());
+        scheduleHop();
+      } else {
+        window.setTimeout(start, 500);
+      }
+    };
+
+    const syncTheme = () => {
+      setPipVisible(isDark());
+      scheduleHop();
     };
 
     document.documentElement.dataset.pipHop = '1';
     start();
 
+    document.addEventListener('themechange', syncTheme);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) clearTimeout(hopTimer);
       else scheduleHop();
