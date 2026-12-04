@@ -20,7 +20,13 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       </div>
 
       <div class="about-content">
-        <div class="about-section">
+        <piix-pal
+          pal="pip"
+          on="#about-me h2, .skill"
+          aria-hidden="true"
+        ></piix-pal>
+
+        <div class="about-section" id="about-me">
           <h2 data-i18n="about.section1">About me</h2>
           <p data-i18n="about.p1">
             I'm a developer with 10 years of experience building iOS apps and web frontends.
@@ -52,9 +58,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   </section>
 </BaseLayout>
 
-<!-- Piixpal image-fx：点阵图会随指针散开、闪烁并扫描 -->
-<script is:inline src="/vendor/piixpal/core.min.js"></script>
-<script is:inline src="/vendor/piixpal/image-fx.min.js"></script>
+<!-- Piixpal：点阵图随指针散开；pip 小鸟在 About me 标题与技能标签之间跳跃 -->
+<script is:inline src="/vendor/piixpal/piixpal.min.js"></script>
 
 <script>
   // 头像 hover：跟随指针的轻微 3D 倾斜 + 光斑位置
