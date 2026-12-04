@@ -133,10 +133,11 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     padding-bottom: 4rem;
   }
 
-  /* 左侧点阵猫：图片经 piix-image-fx 重绘为 LED 点阵 */
+  /* 左下角点阵猫：图片经 piix-image-fx 重绘为 LED 点阵 */
   .about-bg {
     position: absolute;
-    top: 40px;
+    top: auto;
+    bottom: 0;
     left: max(-70px, -4vw);
     z-index: 0;
     width: min(44vw, 560px);
