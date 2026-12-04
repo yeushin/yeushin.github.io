@@ -32,7 +32,7 @@ export const ui = {
     'about.tagline': 'iOS & Web Developer',
     'about.section1': 'About me',
     'about.p1':
-      "I'm a developer with 10 years of experience across iOS and the web. I've worked on client architecture, hybrid containers, payment modules, and engineering tooling — and I still enjoy taking an idea all the way to production.",
+      "I'm a developer working across iOS and the web. I've worked on client architecture, hybrid containers, payment modules, and engineering tooling — and I still enjoy taking an idea all the way to production.",
     'about.p2':
       'This blog is where I write about programming, design, and life — technical notes, learning logs, project retrospectives, and the occasional non-technical thought.',
     'about.skill.miniprogram': 'WeChat Mini Program',
@@ -72,7 +72,7 @@ export const ui = {
     'about.tagline': 'iOS / Web 前端开发工程师',
     'about.section1': '关于我',
     'about.p1':
-      '我是一名有 10 年经验的双端开发者，长期从事 iOS 原生与 Web 前端开发。做过客户端组件化、Hybrid 容器、支付模块和工程化建设，也喜欢把一个想法一路做到上线。',
+      '我是一名双端开发者，日常覆盖 iOS 原生与 Web 前端。做过客户端组件化、Hybrid 容器、支付模块和工程化建设，也喜欢把一个想法一路做到上线。',
     'about.p2':
       '这个博客用来记录我在编程、设计和生活中的思考——技术笔记、学习记录、项目复盘，以及一些不那么技术的想法。',
     'about.skill.miniprogram': '微信小程序',
