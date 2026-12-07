@@ -1,9 +1,10 @@
 import { defineConfig } from 'astro/config';
 import vue from '@astrojs/vue';
 
-// 部署在用户站点：https://yeushin.github.io
+// 主站域名：https://yeushin.xin（Cloudflare Pages 托管）
+// 备用镜像：https://yeushin.github.io（GitHub Pages）
 export default defineConfig({
-  site: 'https://yeushin.github.io',
+  site: 'https://yeushin.xin',
   base: '/',
   // Vue 集成（虽然主要用原生 Three.js，但保留 Vue 能力供后续扩展）
   integrations: [vue({ appEntrypoint: '/src/pages/_app' })],
