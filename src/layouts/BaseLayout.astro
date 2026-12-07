@@ -10,6 +10,9 @@ interface Props {
   description?: string;
   descriptionKey?: string;
   hideFooter?: boolean;
+  image?: string;
+  type?: 'website' | 'article';
+  publishedTime?: string;
 }
 
 const {
@@ -18,10 +21,19 @@ const {
   description = 'A personal tech blog built with Astro and Three.js',
   descriptionKey,
   hideFooter = false,
+  image = '/og-image.jpg',
+  type = 'website',
+  publishedTime,
 } = Astro.props;
 
 const isHome = Astro.url.pathname === '/';
+const site = Astro.site ?? new URL('https://yeushin.xin');
+const canonicalURL = new URL(Astro.url.pathname, site).toString();
+const ogImage = new URL(image, site).toString();
+// Open Graph 要求 ISO 8601 格式的时间，Date.toString() 的输出不符合规范
+const publishedISO = publishedTime ? new Date(publishedTime).toISOString() : undefined;
 ---
+
 
 <!doctype html>
 <html lang="en">
@@ -33,6 +45,23 @@ const isHome = Astro.url.pathname === '/';
     <link rel="icon" href="/favicon.ico" sizes="128x128" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="alternate" type="application/rss+xml" href="/rss.xml" title="RSS" />
+    <link rel="canonical" href={canonicalURL} />
+
+    <!-- 社交分享卡片 -->
+    <meta property="og:site_name" content="shin" />
+    <meta property="og:type" content={type} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalURL} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content="en_US" />
+    {publishedISO && <meta property="article:published_time" content={publishedISO} />}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
 
     <!-- 字体 -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />

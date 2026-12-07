@@ -22,7 +22,13 @@ const formattedDate = new Date(publishDate).toLocaleDateString('en-US', {
 });
 ---
 
-<BaseLayout title={`${title} - shin`} description={description ?? title}>
+<BaseLayout
+  title={`${title} - shin`}
+  description={description ?? title}
+  image={cover ?? '/og-image.jpg'}
+  type="article"
+  publishedTime={publishDate}
+>
   <article class="blog-post">
     <!-- 文章头部 -->
     <header class="post-header">
