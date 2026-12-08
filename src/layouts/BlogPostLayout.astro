@@ -74,6 +74,18 @@ const formattedDate = new Date(publishDate).toLocaleDateString('en-US', {
   .blog-post {
     /* 固定导航栏高度约 84px，这里留出安全间距，避免头部内容被遮挡 */
     padding-top: 108px;
+
+    /* 阅读栏宽收敛到 46rem（约 736px）：原 1200px 容器让一行过长，
+       中文长文换行频繁、视觉拥挤，收窄后每行约 35～40 字更舒适 */
+    .container {
+      max-width: 46rem;
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        padding: 0 1.25rem;
+      }
+    }
   }
 
   .post-header {
@@ -137,121 +149,153 @@ const formattedDate = new Date(publishDate).toLocaleDateString('en-US', {
   }
 
   .post-content {
-    padding: 3rem 0 2rem;
+    padding: 3.25rem 0 3rem;
+    /* 正文基础字号，子元素继承 */
+    font-size: 1.0625rem;
+  }
 
-    :global {
-      /* Markdown 样式 */
-      h2 {
-        font-size: 1.75rem;
-        font-weight: 700;
-        color: var(--heading);
-        margin: 2.5rem 0 1rem;
-        scroll-margin-top: 100px;
-      }
+  /* Markdown 由 <Content /> 渲染，不在组件模板里，选择器必须写成
+     .post-content :global(...)（顶层写法）；嵌套的 :global 或 :global {}
+     块都不会被 Astro 编译，会导致整段样式失效 */
+  .post-content :global(h2) {
+    font-size: 1.875rem;
+    font-weight: 700;
+    color: var(--heading);
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+    margin: 3rem 0 1.1rem;
+    scroll-margin-top: 110px;
+  }
 
-      h3 {
-        font-size: 1.35rem;
-        font-weight: 600;
-        color: var(--heading);
-        margin: 2rem 0 0.75rem;
-        scroll-margin-top: 100px;
-      }
+  .post-content :global(h3) {
+    font-size: 1.4rem;
+    font-weight: 600;
+    color: var(--heading);
+    line-height: 1.35;
+    margin: 2.25rem 0 0.85rem;
+    scroll-margin-top: 110px;
+  }
 
-      p {
-        margin-bottom: 1.25rem;
-        color: var(--text-body);
-        line-height: 1.8;
-      }
+  .post-content :global(h4) {
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--heading);
+    margin: 1.75rem 0 0.75rem;
+    scroll-margin-top: 110px;
+  }
 
-      a {
-        color: var(--text);
-        text-decoration: underline;
-        text-decoration-color: var(--border-strong);
-        text-underline-offset: 3px;
+  .post-content :global(p) {
+    margin-bottom: 1.5rem;
+    color: var(--text-body);
+    line-height: 1.85;
+  }
 
-        &:hover {
-          text-decoration-color: currentColor;
-        }
-      }
+  .post-content :global(a) {
+    color: var(--text);
+    text-decoration: underline;
+    text-decoration-color: var(--border-strong);
+    text-underline-offset: 3px;
+  }
 
-      ul,
-      ol {
-        margin: 1rem 0 1.25rem 1.5rem;
-        color: var(--text-body);
-        line-height: 1.8;
-      }
+  .post-content :global(a:hover) {
+    text-decoration-color: currentColor;
+  }
 
-      li {
-        margin-bottom: 0.5rem;
-      }
+  .post-content :global(ul),
+  .post-content :global(ol) {
+    margin: 1.25rem 0 1.5rem;
+    padding-left: 1.65rem;
+    color: var(--text-body);
+    line-height: 1.85;
+  }
 
-      ul li::marker {
-        color: var(--text-muted);
-      }
+  .post-content :global(li) {
+    margin-bottom: 0.6rem;
+  }
 
-      blockquote {
-        border-left: 2px solid var(--border-strong);
-        padding: 0.5rem 1.5rem;
-        margin: 1.5rem 0;
-        background: var(--surface-soft);
-        border-radius: 0 6px 6px 0;
-        color: var(--text-muted);
-      }
+  .post-content :global(li:last-child) {
+    margin-bottom: 0;
+  }
 
-      code {
-        background: var(--surface-soft);
-        padding: 0.15rem 0.4rem;
-        border-radius: 4px;
-        font-size: 0.875em;
-        color: var(--text);
-      }
+  .post-content :global(li::marker) {
+    color: var(--text-muted);
+  }
 
-      pre {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 8px;
-        padding: 1.25rem 1.5rem;
-        margin: 1.5rem 0;
-        overflow-x: auto;
+  /* 引用块：加大内边距与圆角，和正文拉开层次 */
+  .post-content :global(blockquote) {
+    border-left: 3px solid var(--border-strong);
+    padding: 1rem 1.5rem;
+    margin: 1.75rem 0;
+    background: var(--surface-soft);
+    border-radius: 0 10px 10px 0;
+    color: var(--text-muted);
+  }
 
-        code {
-          background: none;
-          padding: 0;
-          color: var(--text);
-          font-size: 0.875rem;
-        }
-      }
+  .post-content :global(blockquote p:last-child) {
+    margin-bottom: 0;
+  }
 
-      img {
-        border-radius: 12px;
-        margin: 1.5rem 0;
-      }
+  .post-content :global(code) {
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    padding: 0.15rem 0.42rem;
+    border-radius: 5px;
+    font-size: 0.875em;
+    color: var(--text);
+  }
 
-      hr {
-        border: none;
-        height: 1px;
-        background: var(--border);
-        margin: 2.5rem 0;
-      }
+  /* 代码块：Shiki 内联了 github-dark 的灰底，用 !important 覆盖成
+     站点深色底；明暗主题都保持深色代码块，语法着色才始终可读 */
+  .post-content :global(pre.astro-code) {
+    background-color: #0b0b10 !important;
+    color: #e6e6ea !important;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.35rem 1.45rem;
+    margin: 1.75rem 0;
+    font-size: 0.875rem;
+    line-height: 1.75;
+    overflow-x: auto;
+  }
 
-      table {
-        width: 100%;
-        border-collapse: collapse;
-        margin: 1.5rem 0;
+  .post-content :global(pre code) {
+    background: none;
+    border: none;
+    padding: 0;
+    color: inherit;
+    font-size: inherit;
+  }
 
-        th,
-        td {
-          padding: 0.75rem 1rem;
-          border-bottom: 1px solid var(--border);
-          text-align: left;
-        }
+  .post-content :global(img) {
+    border-radius: 14px;
+    margin: 2rem auto;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+  }
 
-        th {
-          background: var(--surface-soft);
-          color: var(--heading);
-          font-weight: 600;
-        }
-      }
-    }
+  .post-content :global(hr) {
+    border: none;
+    height: 1px;
+    background: var(--border);
+    margin: 3rem 0;
+  }
+
+  .post-content :global(table) {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.5rem 0;
+  }
+
+  .post-content :global(table th),
+  .post-content :global(table td) {
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    line-height: 1.6;
+  }
+
+  .post-content :global(table th) {
+    background: var(--surface-soft);
+    color: var(--heading);
+    font-weight: 600;
   }
 </style>
