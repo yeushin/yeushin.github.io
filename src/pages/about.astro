@@ -191,7 +191,9 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       pointer-events: none;
     }
 
+    /* 头像、正文和项目按钮仍要保持可点击 */
     .about-page .avatar,
+    .about-page .projects-link,
     .about-page .about-content {
       pointer-events: auto;
     }
