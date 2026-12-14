@@ -24,6 +24,13 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         </div>
         <h1 data-i18n="about.hi">Hi, I'm shin</h1>
         <p class="tagline" data-i18n="about.tagline">iOS &amp; Web Developer</p>
+
+        <a class="projects-link" href="/projects/">
+          <span data-i18n="about.projects">View Projects</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
+        </a>
       </div>
 
       <div class="about-content">
@@ -328,6 +335,50 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   .tagline {
     color: var(--text-muted);
     font-size: 1.125rem;
+  }
+
+  /* 跳转项目页的按钮 */
+  .projects-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-top: 1.75rem;
+    padding: 0.6rem 1.3rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    color: var(--text);
+    font-size: 0.9rem;
+    font-weight: 500;
+    background: transparent;
+    transition:
+      background 0.25s ease,
+      border-color 0.25s ease,
+      color 0.25s ease;
+
+    svg {
+      transition: transform 0.25s ease;
+    }
+
+    &:hover {
+      background: var(--chip-active-bg);
+      border-color: var(--chip-active-bg);
+      color: var(--chip-active-text);
+
+      svg {
+        transform: translateX(3px);
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .projects-link,
+    .projects-link svg {
+      transition: none;
+    }
+
+    .projects-link:hover svg {
+      transform: none;
+    }
   }
 
   .about-content {

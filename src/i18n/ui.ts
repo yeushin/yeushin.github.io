@@ -40,6 +40,7 @@ export const ui = {
     'about.note': 'Stay curious, keep creating.',
     'about.skill.miniprogram': 'WeChat Mini Program',
     'about.stack': 'Tech Stack',
+    'about.projects': 'View Projects',
 
     'notfound.metaTitle': 'Page not found',
     'notfound.metaDesc': 'This page could not be found',
@@ -81,6 +82,7 @@ export const ui = {
     'about.note': 'Stay curious, keep creating.',
     'about.skill.miniprogram': '微信小程序',
     'about.stack': '技术栈',
+    'about.projects': '查看项目',
 
     'notfound.metaTitle': '页面走丢了',
     'notfound.metaDesc': '没有找到这个页面',

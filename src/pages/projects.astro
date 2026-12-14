@@ -1,0 +1,889 @@
+---
+// 项目与经历页面：工作经历时间线 + 代表性项目卡片
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Projects - shin"
+  description="Selected work and projects across iOS, Hybrid and Web development."
+>
+  <div class="work-page">
+    <div class="work-shell">
+      <!-- 左侧固定信息栏 -->
+      <aside class="side" aria-label="页面导航">
+        <div class="mark">
+          <span class="mark-symbol">W/P</span>
+          <span>Work &amp; Projects</span>
+        </div>
+        <h1>shin</h1>
+        <p class="role">iOS · Hybrid · Web</p>
+        <p class="intro">围绕客户端基础能力、跨端架构与多端业务交付展开的项目实践。</p>
+        <nav class="nav">
+          <a class="active" href="#experience">Experience</a>
+          <a href="#projects">Projects</a>
+        </nav>
+        <div class="side-note">SELECTED WORK / PROJECT ARCHIVE</div>
+      </aside>
+
+      <div class="work-main">
+        <!-- 移动端顶部导航 -->
+        <header class="mobile-head">
+          <div class="mobile-mark">WORK / PROJECTS</div>
+          <nav class="mobile-nav" aria-label="页面导航">
+            <a href="#experience">Experience</a>
+            <a href="#projects">Projects</a>
+          </nav>
+        </header>
+
+        <section class="hero" aria-labelledby="page-title">
+          <div class="eyebrow">Selected Work</div>
+          <h2 id="page-title">Work &amp; Projects</h2>
+          <p>
+            从 iOS 原生开发出发，逐步延伸至 Hybrid 架构、跨端应用与 Web
+            前端。以下整理了参与建设的产品业务、客户端能力和代表性项目实践。
+          </p>
+          <div class="hero-meta" aria-label="技术方向">
+            <span>iOS Development</span>
+            <span>Hybrid Architecture</span>
+            <span>Cross-platform</span>
+            <span>Web Development</span>
+          </div>
+        </section>
+
+        <section class="section" id="experience" aria-labelledby="experience-title">
+          <div class="section-heading">
+            <span class="section-number">01 /</span>
+            <h3 id="experience-title">Experience</h3>
+            <span class="sub">工作经历与业务范围</span>
+          </div>
+
+          <div class="timeline">
+            <article class="experience">
+              <div class="experience-top">
+                <span class="date">2019.03 — 2026.12</span>
+                <span class="type">iOS · Hybrid · Web</span>
+              </div>
+              <h4>生鲜电商平台</h4>
+              <p class="summary">
+                围绕生鲜电商核心交易场景，参与 iOS
+                客户端、Hybrid 容器、小程序、H5、企业展示型网站及管理后台建设，覆盖客户端基础能力与多端业务交付。
+              </p>
+              <div class="work-groups">
+                <div class="work-group">
+                  <h5>iOS 客户端与模块化建设</h5>
+                  <p>
+                    基于 CocoaPods 参与工程组件化与模块化拆分，抽离基础库、网络层及通用 UI
+                    组件；采用协议注册与 Router 路由表进行模块间通信，参与商城、商品、订单和支付等核心业务迭代。
+                  </p>
+                </div>
+                <div class="work-group">
+                  <h5>Hybrid 架构与小程序容器</h5>
+                  <p>
+                    参与 JSBridge 双向通信能力建设；基于 WKWebView、WKURLSchemeHandler 实现 H5
+                    离线资源加载，包含 ZIP 下载解压、Manifest 校验、版本管理与回滚。集成并优化 UniApp
+                    容器，结合官方运行时 / SDK 与自建发布流程完成小程序业务包自动打包、发布和下发，支持业务资源更新及无感静默更新。
+                  </p>
+                </div>
+                <div class="work-group">
+                  <h5>多渠道支付与扫码收款</h5>
+                  <p>
+                    根据后台支付渠道配置，通过工厂模式动态创建微信、支付宝原生支付、小程序支付、H5、银联及银行卡等支付方式；结合
+                    Block 回调、支付结果接口查询与 Delegate
+                    代理统一处理成功、失败、处理中、用户取消及待确认等状态。参与商户扫码收款，根据扫码入口和宿主环境进入对应小程序或
+                    H5，支付后结合回调与服务端查询确认状态。相关业务达到日均百万级扫码支付量级。
+                  </p>
+                </div>
+                <div class="work-group">
+                  <h5>Web 多端业务与管理后台</h5>
+                  <p>
+                    基于 Next.js 开发企业展示型网站；基于 UniApp 参与商城小程序、商城 H5、扫码支付小程序与
+                    H5 开发。使用 Vue 2 / Vue 3、React 参与商品、订单、商户管理、数据统计及 JSON
+                    Schema 可视化页面装修系统建设。
+                  </p>
+                </div>
+                <div class="work-group">
+                  <h5>工程化、监控与持续交付</h5>
+                  <p>
+                    参与 ESLint、Prettier、Husky、Code Review
+                    等工程规范建设；前端通过云效构建部署，iOS 通过 Mac mini
+                    打包机自动编译、上传蒲公英并通知测试及业务人员。对接 ARMS、SLS、友盟及自研埋点，支持异常监控、日志采集与业务行为追踪。
+                  </p>
+                </div>
+              </div>
+            </article>
+
+            <article class="experience">
+              <div class="experience-top">
+                <span class="date">2016.04 — 2018.10</span>
+                <span class="type">iOS Development</span>
+              </div>
+              <h4>在线教育与知识付费平台</h4>
+              <p class="summary">
+                参与 iOS 客户端从 0 到
+                1 建设，负责基础架构、公共组件及核心业务开发，产品涵盖短时知识课程、付费长视频点播、直播课堂与
+                Timeline 信息流。
+              </p>
+              <div class="work-groups">
+                <div class="work-group">
+                  <h5>客户端基础架构</h5>
+                  <p>
+                    参与项目基础架构搭建、功能模块划分、通用 UI
+                    组件封装，以及网络请求、数据交互和页面导航等基础能力建设。
+                  </p>
+                </div>
+                <div class="work-group">
+                  <h5>音视频课程与流媒体播放</h5>
+                  <p>
+                    基于 AVPlayer 封装播放器，实现播放、暂停、进度控制和全屏播放；处理缓冲状态、播放失败及网络切换。适配
+                    HLS / M3U8 播放协议，对接服务端提供的加密播放列表与视频分片。
+                  </p>
+                </div>
+                <div class="work-group">
+                  <h5>Apple IAP 课程购买</h5>
+                  <p>
+                    接入 Apple In-App Purchase（IAP，苹果应用内购买），完成课程商品购买及支付结果处理；将 App
+                    Store 内购凭证提交服务端二次校验，由服务端确认购买状态并衔接付费内容访问。
+                  </p>
+                </div>
+                <div class="work-group">
+                  <h5>直播与内容信息流</h5>
+                  <p>
+                    基于第三方直播服务完成客户端直播接入，实现直播页面基础交互及弹幕展示、互动；参与 Timeline
+                    信息流内容列表与相关业务交互开发。
+                  </p>
+                </div>
+              </div>
+            </article>
+
+            <article class="experience">
+              <div class="experience-top">
+                <span class="date">2015.06 — 2016.03</span>
+                <span class="type">iOS · LBS</span>
+              </div>
+              <h4>生鲜电商 O2O 平台</h4>
+              <p class="summary">
+                参与用户端与业务员端 iOS
+                应用开发，围绕生鲜商品交易、本地社区服务、地图定位、外勤人员管理及社区配送开展功能建设。
+              </p>
+              <div class="work-groups">
+                <div class="work-group">
+                  <h5>用户端电商与本地社区服务</h5>
+                  <p>
+                    参与商城首页、商品详情、购物车、订单结算、第三方支付及个人中心开发；集成百度地图
+                    SDK，实现定位、周边商家展示、地点搜索和路线展示，并支持唤起百度地图进行外部导航。
+                  </p>
+                </div>
+                <div class="work-group">
+                  <h5>业务员后台定位与轨迹管理</h5>
+                  <p>
+                    实现业务员外勤打卡及 App 后台持续定位，记录全天活动轨迹并定时上传；将历史坐标绘制到地图，支持管理端按业务员和日期查询历史轨迹。
+                  </p>
+                </div>
+                <div class="work-group">
+                  <h5>社区资源共享与互助配送</h5>
+                  <p>
+                    参与社区众包式配送业务开发，围绕社区资源共享和邻里互助场景提供配送服务入口及配送状态展示，并结合地图位置服务提供地理信息支持。
+                  </p>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="section" id="projects" aria-labelledby="projects-title">
+          <div class="section-heading">
+            <span class="section-number">02 /</span>
+            <h3 id="projects-title">Projects</h3>
+            <span class="sub">代表性项目实践</span>
+          </div>
+
+          <div class="projects-grid">
+            <article class="project">
+              <div class="project-top">
+                <span class="project-index">PROJECT / 01</span>
+                <span class="project-symbol">⌘</span>
+              </div>
+              <h4>Hybrid H5 离线资源体系</h4>
+              <p>
+                围绕 H5 静态资源离线加载，建设 ZIP 下载与解压、本地资源映射、Manifest
+                清单校验、版本管理及异常回滚流程。基于 WKURLSchemeHandler 返回本地资源，H5 内部业务 GET
+                / POST 请求保持原有处理方式；采用整包更新，不支持增量更新。
+              </p>
+              <div class="tags">
+                <span>WKWebView</span><span>WKURLSchemeHandler</span><span>JSBridge</span><span
+                  >Manifest</span
+                >
+              </div>
+            </article>
+
+            <article class="project">
+              <div class="project-top">
+                <span class="project-index">PROJECT / 02</span>
+                <span class="project-symbol">⇄</span>
+              </div>
+              <h4>多渠道支付与扫码收款</h4>
+              <p>
+                根据后台配置通过工厂模式创建支付方式，统一封装支付入口与参数传递；结合 Block
+                回调、Delegate
+                代理及支付结果接口查询，处理成功、失败、处理中、用户取消和待确认等状态。围绕商户收款码和不同扫码宿主环境进行入口分发，并通过服务端查询确认最终支付状态。
+              </p>
+              <div class="tags">
+                <span>WeChat Pay</span><span>Alipay</span><span>H5 Pay</span><span>UnionPay</span><span
+                  >Payment Flow</span
+                >
+              </div>
+            </article>
+
+            <article class="project">
+              <div class="project-top">
+                <span class="project-index">PROJECT / 03</span>
+                <span class="project-symbol">▶</span>
+              </div>
+              <h4>知识付费视频播放</h4>
+              <p>
+                基于 AVPlayer 封装课程播放器，适配 HLS / M3U8 加密视频资源；接入 Apple IAP
+                课程购买，将内购凭证提交服务端二次校验，由服务端确认课程购买状态。
+              </p>
+              <div class="tags">
+                <span>AVPlayer</span><span>HLS</span><span>M3U8</span><span>Apple IAP</span>
+              </div>
+            </article>
+
+            <article class="project">
+              <div class="project-top">
+                <span class="project-index">PROJECT / 04</span>
+                <span class="project-symbol">⌖</span>
+              </div>
+              <h4>LBS 地图与外勤轨迹管理</h4>
+              <p>
+                集成百度地图定位与地图展示能力，支持周边商家检索、路线展示及外部导航；业务员端持续采集全天定位轨迹并定时上传，管理端可按人员和日期查看历史轨迹。
+              </p>
+              <div class="tags">
+                <span>Baidu Map SDK</span><span>Background Location</span><span
+                  >Track Visualization</span
+                >
+              </div>
+            </article>
+
+            <article class="project">
+              <div class="project-top">
+                <span class="project-index">PROJECT / 05</span>
+                <span class="project-symbol">▦</span>
+              </div>
+              <h4>商城多端业务与运营后台</h4>
+              <p>
+                覆盖企业展示型网站、商城小程序、商城 H5、扫码支付小程序及
+                H5。参与活动营销、首页装修、商品详情与订单流程，并参与商品、订单、商户管理和数据统计后台建设。
+              </p>
+              <div class="tags">
+                <span>Next.js</span><span>UniApp</span><span>Vue</span><span>React</span>
+              </div>
+            </article>
+
+            <article class="project">
+              <div class="project-top">
+                <span class="project-index">PROJECT / 06</span>
+                <span class="project-symbol">◫</span>
+              </div>
+              <h4>可视化页面装修与工程交付</h4>
+              <p>
+                参与基于 JSON Schema
+                的页面配置系统，支持组件拖拽、画布预览和配置下发；配合前端自动构建部署、iOS
+                自动打包分发，以及多端日志监控和业务埋点；监控范围涉及 JS 异常、接口错误、原生 Crash
+                与卡顿问题定位。
+              </p>
+              <div class="tags">
+                <span>JSON Schema</span><span>CI/CD</span><span>ARMS</span><span>SLS</span>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <footer class="end-note">END OF SELECTED WORK · EXPERIENCE &amp; PROJECTS</footer>
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  // 滚动时高亮左侧导航：按可视区域中部的区块切换 active
+  const navLinks = [...document.querySelectorAll('.nav a')];
+  const sections = [...document.querySelectorAll('.work-main section[id]')];
+
+  if ('IntersectionObserver' in window && navLinks.length) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          navLinks.forEach((link) =>
+            link.classList.toggle('active', link.getAttribute('href') === `#${entry.target.id}`)
+          );
+        });
+      },
+      { rootMargin: '-28% 0px -58% 0px' }
+    );
+
+    sections.forEach((section) => observer.observe(section));
+  }
+</script>
+
+<style>
+  .work-page {
+    /* 强调色：暗色下为冷蓝，浅色下加深以保证对比度 */
+    --acc: #7db5ff;
+    --acc-strong: #9ccaff;
+    --acc-soft: rgba(110, 168, 255, 0.1);
+    --acc-line: rgba(125, 181, 255, 0.22);
+    --tag-text: #a9c3e4;
+    --rule: rgba(255, 255, 255, 0.06);
+    --rail-line: rgba(125, 181, 255, 0.32);
+
+    position: relative;
+    padding-top: 108px;
+    padding-bottom: 3rem;
+
+    /* 极淡的冷色光晕，避免纯平背景；浅色主题下自动减弱 */
+    background:
+      radial-gradient(ellipse at 12% 2%, rgba(110, 168, 255, 0.09), transparent 34rem),
+      radial-gradient(ellipse at 96% 46%, rgba(110, 168, 255, 0.05), transparent 32rem);
+  }
+
+  :global(html[data-theme='light']) .work-page {
+    --acc: #2563eb;
+    --acc-strong: #1d4ed8;
+    --acc-soft: rgba(37, 99, 235, 0.07);
+    --acc-line: rgba(37, 99, 235, 0.18);
+    --tag-text: #35548c;
+    --rule: rgba(0, 0, 0, 0.06);
+    --rail-line: rgba(37, 99, 235, 0.28);
+
+    background:
+      radial-gradient(ellipse at 12% 2%, rgba(37, 99, 235, 0.06), transparent 34rem),
+      radial-gradient(ellipse at 96% 46%, rgba(37, 99, 235, 0.035), transparent 32rem);
+  }
+
+  .work-shell {
+    width: min(1120px, calc(100% - 64px));
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 230px minmax(0, 1fr);
+    gap: clamp(40px, 6vw, 96px);
+  }
+
+  /* ===== 左侧信息栏 ===== */
+  .side {
+    position: sticky;
+    top: 108px;
+    align-self: start;
+    height: calc(100vh - 108px);
+    padding: 1.5rem 0 2.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .mark {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    margin-bottom: 2.5rem;
+    color: var(--text);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .mark-symbol {
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--acc-line);
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    color: var(--acc);
+    background: var(--acc-soft);
+    font-size: 0.7rem;
+    letter-spacing: 0;
+  }
+
+  .side h1 {
+    margin: 0;
+    color: var(--heading);
+    font-family: 'Space Grotesk', 'Inter', sans-serif;
+    font-size: clamp(2.25rem, 3.4vw, 3rem);
+    line-height: 1.1;
+    letter-spacing: -0.045em;
+    font-weight: 700;
+  }
+
+  .role {
+    margin: 0.9rem 0 0;
+    max-width: 220px;
+    color: var(--acc);
+    font-size: 0.9rem;
+    line-height: 1.6;
+    font-weight: 500;
+  }
+
+  .intro {
+    margin: 1.25rem 0 0;
+    max-width: 220px;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    line-height: 1.85;
+  }
+
+  .nav {
+    width: 100%;
+    display: grid;
+    gap: 0.5rem;
+    margin-top: 2.75rem;
+  }
+
+  .nav a {
+    width: fit-content;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.8rem;
+    color: var(--text-dim);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    transition:
+      color 0.2s ease,
+      transform 0.2s ease;
+    padding: 0.35rem 0;
+
+    &::before {
+      content: '';
+      display: block;
+      width: 26px;
+      height: 1px;
+      background: var(--border-strong);
+      transition:
+        width 0.2s ease,
+        background 0.2s ease;
+    }
+
+    &:hover,
+    &.active {
+      color: var(--text);
+
+      &::before {
+        width: 48px;
+        background: var(--acc);
+      }
+    }
+
+    &:hover {
+      transform: translateX(3px);
+    }
+  }
+
+  .side-note {
+    margin-top: auto;
+    color: var(--text-dim);
+    font-size: 0.65rem;
+    letter-spacing: 0.06em;
+  }
+
+  /* ===== 右侧内容 ===== */
+  .work-main {
+    min-width: 0;
+    padding: 1.5rem 0 2rem;
+  }
+
+  .mobile-head {
+    display: none;
+  }
+
+  .hero {
+    padding: 0.5rem 0 3rem;
+  }
+
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    color: var(--acc);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+
+    &::before {
+      content: '';
+      width: 22px;
+      height: 1px;
+      background: currentColor;
+    }
+  }
+
+  .hero h2 {
+    margin: 1rem 0 0.85rem;
+    color: var(--heading);
+    font-size: clamp(2rem, 4.4vw, 3rem);
+    line-height: 1.12;
+    letter-spacing: -0.045em;
+    font-weight: 700;
+  }
+
+  .hero p {
+    max-width: 620px;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    line-height: 1.85;
+  }
+
+  .hero-meta {
+    margin-top: 1.6rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .hero-meta span {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--acc-line);
+    border-radius: 999px;
+    padding: 0.25rem 0.7rem;
+    color: var(--tag-text);
+    background: var(--acc-soft);
+    font-size: 0.7rem;
+    line-height: 1.5;
+  }
+
+  /* ===== 区块标题 ===== */
+  .section {
+    padding: 2rem 0 1.5rem;
+    scroll-margin-top: 108px;
+  }
+
+  .section-heading {
+    display: flex;
+    align-items: baseline;
+    gap: 0.9rem;
+    margin-bottom: 2.1rem;
+    padding-bottom: 0.85rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-number {
+    color: var(--acc);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+  }
+
+  .section-heading h3 {
+    margin: 0;
+    color: var(--heading);
+    font-size: 1.3rem;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+    font-weight: 600;
+  }
+
+  .section-heading .sub {
+    margin-left: auto;
+    color: var(--text-dim);
+    font-size: 0.75rem;
+  }
+
+  /* ===== 时间线 ===== */
+  .timeline {
+    position: relative;
+    margin-left: 5px;
+    padding-left: 1.85rem;
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 8px;
+      bottom: 12px;
+      width: 1px;
+      background: linear-gradient(to bottom, var(--rail-line), transparent);
+    }
+  }
+
+  .experience {
+    position: relative;
+    padding-bottom: 2.4rem;
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: -2.2rem;
+      top: 7px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--acc);
+      box-shadow: 0 0 0 4px var(--acc-soft);
+    }
+
+    &:last-child {
+      padding-bottom: 0.5rem;
+    }
+  }
+
+  .experience-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    margin-bottom: 0.55rem;
+  }
+
+  .date {
+    color: var(--acc);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .type {
+    color: var(--text-dim);
+    font-size: 0.72rem;
+  }
+
+  .experience h4 {
+    margin: 0 0 0.6rem;
+    color: var(--heading);
+    font-size: 1.1rem;
+    line-height: 1.45;
+    letter-spacing: -0.02em;
+    font-weight: 600;
+  }
+
+  .summary {
+    margin: 0 0 1.1rem;
+    max-width: 760px;
+    color: var(--text-body);
+    font-size: 0.9rem;
+    line-height: 1.9;
+  }
+
+  .work-groups {
+    display: grid;
+    gap: 0.85rem;
+  }
+
+  .work-group h5 {
+    margin: 0 0 0.2rem;
+    color: var(--text);
+    font-size: 0.84rem;
+    font-weight: 600;
+  }
+
+  .work-group p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.84rem;
+    line-height: 1.85;
+  }
+
+  /* ===== 项目卡片 ===== */
+  .projects-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem;
+  }
+
+  .project {
+    min-height: 210px;
+    padding: 1.35rem 1.3rem 1.2rem;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--card);
+    transition:
+      transform 0.22s ease,
+      border-color 0.22s ease,
+      background 0.22s ease;
+
+    &:hover {
+      transform: translateY(-3px);
+      border-color: var(--border-strong);
+      background: var(--card-hover);
+    }
+
+    h4 {
+      margin: 0 0 0.55rem;
+      color: var(--heading);
+      font-size: 0.95rem;
+      line-height: 1.45;
+      letter-spacing: -0.015em;
+      font-weight: 600;
+    }
+
+    p {
+      margin: 0 0 1rem;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      line-height: 1.85;
+    }
+  }
+
+  .project-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.1rem;
+  }
+
+  .project-index {
+    color: var(--acc);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+  }
+
+  .project-symbol {
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+    color: var(--acc);
+    background: var(--acc-soft);
+    font-size: 0.85rem;
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-top: auto;
+
+    span {
+      padding: 0.18rem 0.5rem;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--text-muted);
+      background: var(--surface-soft);
+      font-size: 0.66rem;
+      line-height: 1.5;
+    }
+  }
+
+  .end-note {
+    margin-top: 3.5rem;
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--rule);
+    color: var(--text-dim);
+    font-size: 0.66rem;
+    letter-spacing: 0.06em;
+  }
+
+  /* ===== 响应式 ===== */
+  @media (max-width: 900px) {
+    .work-shell {
+      width: min(720px, calc(100% - 42px));
+      display: block;
+    }
+
+    .side {
+      display: none;
+    }
+
+    .work-main {
+      padding: 0.5rem 0 1rem;
+    }
+
+    .mobile-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 2.4rem;
+    }
+
+    .mobile-mark {
+      color: var(--text);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+    }
+
+    .mobile-nav {
+      display: flex;
+      gap: 1rem;
+
+      a {
+        color: var(--text-muted);
+        font-size: 0.7rem;
+
+        &:hover {
+          color: var(--text);
+        }
+      }
+    }
+
+    .hero {
+      padding-bottom: 2.25rem;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .work-page {
+      padding-top: 96px;
+    }
+
+    .work-shell {
+      width: calc(100% - 36px);
+    }
+
+    .mobile-head {
+      margin-bottom: 1.9rem;
+    }
+
+    .hero h2 {
+      font-size: 2rem;
+    }
+
+    .hero p {
+      font-size: 0.9rem;
+    }
+
+    .section-heading {
+      margin-bottom: 1.6rem;
+    }
+
+    .section-heading .sub {
+      display: none;
+    }
+
+    .timeline {
+      padding-left: 1.5rem;
+    }
+
+    .experience::before {
+      left: -1.85rem;
+    }
+
+    .projects-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .project {
+      min-height: auto;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .project,
+    .nav a {
+      transition: none;
+    }
+
+    .project:hover {
+      transform: none;
+    }
+  }
+</style>
