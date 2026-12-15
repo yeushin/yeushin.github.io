@@ -1,832 +1,1005 @@
 ---
-title: "从 Vibe Coding 到规范驱动开发：完整演进路径与实践指南"
-description: "从凭感觉对话的 Vibe Coding，到以规范为中心的 Spec Coding，再到 GitHub Spec Coding 的平台化落地。本文拆解规范怎么写、AI 怎么约束、协作怎么跑通，并给出一个可复现的端到端示例。"
+title: "从 Vibe Coding 到规范驱动开发：Vue 3 前端接口 Spec 模板与实战"
+description: "以管理后台与移动端 H5 两条业务线为例，围绕登录、订单两个典型模块，给出一份可直接落地的接口文档（Spec）模板、字段填写规范、完整示例与从初始化到交付的操作流程。"
 publishDate: 2026-03-12
-tags: ["AI", "工程化", "Spec Coding", "方法论"]
+tags: ["AI", "前端", "Vue 3", "Spec Coding", "工程化"]
 ---
 
-去年我在一个后台项目里加「导出对账单」的需求。
+去年年底，我在一个 Vue 3 后台项目里加「订单列表导出」。
 
-第一次，我打开 AI 对话框，写了一句：帮我在订单列表加一个导出按钮，能导出当前筛选条件下的订单为 CSV。它给了我一段能跑的代码，我贴进去，点了一下，导出了。看起来完成了。
+我打开 AI 面板，写了一句：帮我写一个订单列表页，能按状态筛选、分页、导出。
 
-然后问题一个接一个冒出来：导出的金额是浮点数，财务那边对不上账；时间用的是 UTC，运营看到的是"昨天"的单子；筛选条件只带了状态，没带日期区间；十万条数据直接超时；文件名是 `export.csv`，同事下载了三个都分不清。
+它给了我一整套东西：`<script setup>`、`el-table`、`axios` 调用、分页器、导出按钮。代码很漂亮，我贴进去跑起来，页面出来了。
 
-我用了大概四轮对话修这些，每次都是"再帮我改一下，要 xxx"。到第四轮，AI 把我上一轮加的日期过滤改掉了，因为它已经记不清最早那句"当前筛选条件"。
+然后联调开始，问题一个接一个：
 
-这件事让我意识到：**Vibe Coding 不是不能用，而是它的产物不可验证、不可复现，也不可交接。** 后来我用规范驱动的方式重做了这个需求，一次成型。这篇文章就是把那条路径完整写下来。
+- 后端返回的分页字段叫 `list` 和 `total_count`，AI 写的是 `data.records` 和 `total`
+- 金额是「分」，AI 当「元」直接渲染，页面上显示 `19990`
+- 时间返回 `2026-03-01T16:30:00Z`，运营看到的是「昨天 08:30 的单」
+- 状态枚举是 `1/2/3`，AI 自己编了一套 `pending/paid/shipped`，映射全错
+- loading 只有一种，接口 401 时页面白屏，没有跳登录
 
----
+这些问题没有一个是因为 AI「不会写 Vue」。它们全都是因为：**我没告诉它接口长什么样。**
 
-## 一、2026 年的 AI 编程现状
-
-先把坐标定清楚。
-
-2024 年讨论的是"AI 能不能写对这段函数"；2025 年讨论的是"AI 能不能改完整个仓库并跑通测试"；到 2026 年，主流模型在长上下文、工具调用、仓库级检索上都已经足够成熟，能读懂几十万行的项目、能跑命令、能自己看报错改代码。
-
-于是使用方式自然分成了三层：
-
-| 层次 | 交互形态 | 人的角色 | 典型工具形态 |
-| --- | --- | --- | --- |
-| L1 补全 | 行内补全、单文件生成 | 写代码的人 | 编辑器插件 |
-| L2 对话 | 选中代码 + 自然语言描述 | 提需求、看 diff | Chat 面板 |
-| L3 代理 | 给目标，AI 自己改多文件、跑测试 | 定目标、验收 | CLI / 平台侧 Agent |
-
-Vibe Coding 本质上停留在 L2，偶尔摸到 L3；而规范驱动开发（Spec Coding）是让 L3 真正可用的前提——因为代理跑得越自主，**你越需要一份它不能自由解释的契约**。
-
-一个数字可以说明问题：在我们团队 2025 年下半年的统计里，L2 对话式改动的一次通过率大约是 55%，返工后仍能保持原需求语义的不到 40%。而走完整 spec 流程的改动，一次通过率 78%，语义偏差几乎为零。前者更快，后者更省。
-
-### 1.1 三个常见误解
-
-在进入方法论之前，先澄清三个我反复遇到的误解，它们会直接决定你后面怎么用这篇文章。
-
-**误解一：模型越强，规范就越不重要。**
-
-事实恰好相反。模型弱的时候，它写不出复杂实现，你只能把需求拆得很细，规范是被迫存在的；模型强的时候，它能一口气改二十个文件，**如果没有规范，它会用二十种你没想到的方式理解你的需求**。能力越强，越需要边界。
-
-**误解二：规范是给 AI 看的。**
-
-规范首先是给人和未来的自己看的。AI 只是让它多了一个消费者。一份只写在聊天记录里的需求，三个月后连提出需求的人都会记错；一份写进仓库的 spec，配合 git blame 能还原每一次决策的上下文。AI 只是把"写规范"这件事的收益从"未来某天"提前到了"今天下午"。
-
-**误解三：写规范等于写文档，是额外负担。**
-
-真正的规范不是文档，是**可执行的断言**。一条能被测试验证的验收标准，比三页描述性文字有用；一句"禁止引入运行时依赖"，比一段架构说明更能挡住事故。如果你写完规范发现没有任何一条能变成测试或检查，那多半不是规范，是感想。
-
-### 1.2 行业正在发生的三个变化
-
-从 2025 到 2026，我观察到三件互相咬合的事：
-
-第一，**AI 的产出从"代码片段"变成了"变更集"**。以前它给你一个函数，你负责集成；现在它给你一个 PR，包含路由、服务、测试、迁移。集成责任从人转移到了 AI，评审责任反而更重了。
-
-第二，**工程团队开始给 AI 划定"可写区域"**。这在两年前不可想象——那时大家讨论的是"要不要让 AI 碰生产代码"，现在讨论的是"哪些目录允许它写"。这是成熟的标志：风险被具体化成了路径和规则。
-
-第三，**规范从个人习惯变成了平台能力**。2025 年上半年大家还在互相分享 spec 的 markdown 模板，下半年已经出现把规范、任务拆分、执行、校验串成流水线的平台。工具在追着方法论跑，而不是反过来。
+这篇文章讲的就是怎么把「告诉它接口长什么样」这件事标准化。核心交付物是一份可以直接复制使用的接口文档模板，以及把它跑通的完整流程。示例全部用 Vue 3，覆盖 B 端管理后台和 C 端 H5 两条线，模块选最容易踩坑的登录和订单。
 
 ---
 
-## 二、Vibe Coding：理念、模式与边界
+## 一、Vibe Coding 在前端项目里的真实成本
 
-### 2.1 核心理念
+### 1.1 它擅长的部分
 
-Vibe Coding 这个词是 2025 年初被提出来的，核心主张只有一句：**你描述感觉，AI 负责实现，你不逐行审查。**
+先说清楚，我并不是要否定 Vibe Coding。下面这些场景它依然是我首选：
 
-它有意放弃了两件事：
+- 一个详情页的静态布局
+- 把设计稿转成 `<template>`
+- 写一个纯函数：金额格式化、时间格式化、树形结构转换
+- 一次性脚本：批量改 mock 数据
+- 探索某个组件的 API 怎么用
 
-- **放弃精确规格**：不写接口文档、不写验收标准，用"差不多""像那样"来沟通
-- **放弃逐行审查**：只要跑起来效果对，就不去读实现细节
+判断标准很简单：**产出物是否依赖「只有你知道的接口契约」**。不依赖，随便 Vibe；依赖，就必须先把契约写下来。
 
-这套理念在小脚本、原型、一次性数据清洗上是极其高效的。问题在于它被滥用到长期维护的产品代码里。
+### 1.2 它的三种失败方式
 
-### 2.2 典型工作模式
+前端调用接口，本质是「用别人定义的数据结构拼页面」。只要契约不在提示词里，AI 只能猜，而猜测会以三种方式翻车：
 
-Vibe Coding 的循环通常长这样：
+| 失败方式 | 典型表现 | 排查成本 |
+| --- | --- | --- |
+| 字段猜错 | `records` / `list`、`total` / `total_count` | 低，但每接一个接口都要改一次 |
+| 语义猜错 | 分/元、UTC/本地时间、枚举值含义 | 高，往往上线后才发现 |
+| 边界缺失 | 401、403、429、空列表、超时 | 极高，出现在异常路径上 |
 
-1. 用一段自然语言描述想要的效果
-2. AI 生成代码，你贴进项目
-3. 跑一下，报错或者结果不对
-4. 把报错粘回去，或者补一句"不对，应该是……"
-5. 重复 3~4，直到"看起来能用"
+第三种最要命。因为开发时你只测正常路径，异常路径要等真实用户撞上来。我见过一个 H5 页面，订单状态是 `null` 时整页崩溃——AI 写的是 `statusMap[order.status].text`，没做兜底。
 
-整个过程里，唯一的事实来源是**当前会话的聊天记录**。这意味着：
+### 1.3 一个更隐蔽的问题：状态散落
 
-- 关掉窗口，上下文就没了
-- 换个人接手，得从头问一遍
-- 同一句提示，明天再跑一遍，结果可能完全不同
+Vibe 模式下，AI 通常会这样写：
 
-我记录过一次典型的 Vibe 会话：从一个"给列表加个按金额排序"的小需求开始，聊到第七轮，需求已经悄悄变成了"支持多字段排序 + 排序状态持久化 + 表头点击动效"。每一轮都合理，但七轮之后做出来的东西，和最初想要的那个简单排序已经不是一回事了。这在 Vibe 模式下不是失误，而是它的常态——**需求在对话中被重新定义，且没人踩刹车**。
+```vue
+<script setup>
+const list = ref([])
+const loading = ref(false)
+const page = ref(1)
 
-### 2.3 优势：它真的好用
+async function fetchList() {
+  loading.value = true
+  const { data } = await axios.get('/api/orders', { params: { page: page.value } })
+  list.value = data.records
+  loading.value = false
+}
+</script>
+```
 
-必须承认，Vibe Coding 在下面这些场景里几乎无可替代：
+单看没问题。但当你第十次让 AI「再加一个筛选条件」，它会顺手再写一个 `fetchList2`；加个下拉刷新，又一套 loading 变量。三个月后这个文件里有四种 loading 状态、三种错误处理，没人敢动。
 
-| 场景 | 为什么适合 |
-| --- | --- |
-| 一次性脚本 | 没有维护成本，跑完就扔 |
-| UI 原型验证 | 快速看到东西，比写规格快十倍 |
-| 陌生领域试探 | 先跑通再决定要不要认真做 |
-| 学习新技术 | 通过改代码理解 API |
-| 个人小工具 | 只有自己用，坏了再让 AI 修 |
+**根因不是 AI，是缺少一份规定「这个模块只能有一个数据入口」的规范。**
 
-我自己的习惯是：任何需求先用 Vibe 方式花二十分钟探一遍，搞清楚坑在哪，再决定要不要转成 spec。这个"探路"阶段非常值。
+### 1.4 Vue 3 项目里几个高频翻车点
 
-探路的产物不是代码，而是**问题清单**。我通常只问三个问题：这件事最容易错的地方在哪？有哪些隐藏的输入（时区、精度、权限）？失败了要怎么表现？这三个问题在 Vibe 阶段暴露得最快，因为你真的跑起来了；而它们恰好就是后面 spec 里最难凭空想出来的部分。
+除了字段猜错，Vue 3 + AI 还有几个我反复见到的组合问题，它们本质上都是「没有约定」：
 
-所以我一直觉得，Vibe 和 Spec 不是替代关系，是**探路与施工**的关系。用 Vibe 找坑，用 Spec 填坑。
+- **乱建依赖**：你说「加个日期选择」，它给你装 dayjs；项目里明明已经在用 `@vueuse/core` 的 `useDateFormat`
+- **混用 API 风格**：项目全是 `<script setup>`，它偶尔给你来一段 `export default { data() {} }`
+- **组件通信随手写**：明明该用 props/emit，它给你挂到 `window` 上，或者塞进一个没人维护的全局 reactive
+- **请求写在组件里**：`onMounted` 里直接 `axios.get`，接口路径硬编码，换环境就废
 
-### 2.4 局限：当它遇上长期代码
-
-一旦进入团队协作和长期维护，Vibe Coding 会暴露六个结构性问题。
-
-**1）隐性需求丢失。** 你那句"导出当前筛选条件下的订单"，AI 只能看到"导出"和"订单"。至于"当前筛选"包含哪些字段、"对账单"的金额精度是几位、时间用哪个时区——这些在你脑子里，不在提示里。AI 不会追问，它会猜。
-
-**2）不可复现。** 同一个提示词，不同时间、不同上下文、不同模型版本，产出不同。这意味着你无法把"这次成功"沉淀成"下次保证成功"。
-
-**3）风格漂移。** 项目里明明用 `Result<T, E>` 做错误返回，AI 可能给你抛异常；项目用 dayjs，它给你引入 date-fns。单次改动看不出来，二十次之后项目就有了三套错误处理和两个日期库。
-
-**4）长会话上下文衰减。** 会话越长，早期约束越容易被稀释。你在第一轮说"不要引入新依赖"，到第八轮它已经加了两个。
-
-**5）评审成本后置。** Vibe 阶段省下的时间，会以 code review 的形式加倍还回来。reviewer 面对一段"看起来对但不知道为什么对"的代码，只能逐行读——这比一开始就写清楚规格贵得多。
-
-**6）知识不在仓库里。** 需求的边界、被否决的方案、踩过的坑，全在聊天记录里。三个月后没人记得为什么导出的时间要减八小时。
-
-**7）安全与合规风险。** 这条最容易被忽略。Vibe 式的改动往往顺手带出调试日志、放宽的 CORS、被注释掉的权限校验——因为提示词里的"先跑通"压倒了"别出事"。在需要审计的场景里，这类改动是致命的：你无法证明"这段代码是谁在什么约束下写出来的"。
-
-一句话总结：**Vibe Coding 优化的是"第一次跑通"的时间，牺牲的是"第 N 次修改"的成本。**
+这些问题单次看都很小，但它们的共同点是：**只要你写过一次规范，它们就再也不会出现。** 因为规范里那句「所有请求走 src/api/client.ts」，本身就是给 AI 的约束。
 
 ---
 
-## 三、Spec Coding：把对话变成契约
+## 二、Spec Coding：把接口文档变成契约
 
-### 3.1 核心转变
+### 2.1 三段式
 
-Spec Coding 的关键不是"多写文档"，而是**把自然语言对话换成可校验的契约**，并把一次大对话拆成三段可验证的推进：
+规范驱动开发在接口这个场景下，可以压成一句话：**先把接口写成可校验的文档，再让 AI 按文档写代码。**
+
+推进顺序固定为三段：
 
 ```
-Spec（做什么） → Plan（怎么做） → Tasks（分几步做） → Implement（逐步实现）
+Spec（接口是什么） → Plan（前端怎么接） → Tasks（分几步做）
 ```
 
-- **Spec**：只描述外部可观察的行为，不涉及实现。谁读都得出同一个结论。
-- **Plan**：技术方案、涉及文件、数据结构、接口定义。允许有取舍，但要写清理由。
-- **Tasks**：把 Plan 切成可以独立验收的小块，每块都能单独跑测试。
+- **Spec**：只描述接口契约和页面必须表现出的行为，与实现无关
+- **Plan**：技术方案——store 怎么设计、请求怎么封装、状态怎么管理
+- **Tasks**：切成能独立验收的块，比如「登录接口 + 错误码映射」「订单列表 + 无限滚动」
 
-这个顺序不能乱。跳过 Spec 直接写 Plan，你会做出一个"技术上很优雅、但没解决用户问题"的东西；跳过 Plan 直接拆 Tasks，你会得到一堆互相冲突的改动。
+顺序反了会怎样？先写 Plan，很容易做出「过度封装」：明明一个页面，非要建三层 store。先有 Spec，Plan 里每个决策都要回答「它服务于哪条验收标准」，答不上来的就是多余。
 
-举个具体的例子说明顺序为什么不能乱。同样是"订单导出"，如果先写 plan，很自然会出现这样的技术选择："用流式写入解决大数据量"。听起来没问题，但 spec 里如果定义了"超过 50000 条直接拒绝"，这个流式方案就是多余的复杂度——你为了一个不会发生的场景写了三百行代码。
+### 2.2 前端接口 Spec 的六要素
 
-反过来，先有 spec 再写 plan，plan 的每一个决策都要回答"它服务于哪条验收标准"。答不上来的，就是过度设计。
+我把接口文档拆成六个部分，缺一个就会留一处模糊：
 
-规范还有一个容易被忽视的作用：**它是需求讨论的停止器**。评审时争论"这个字段要不要加"，争论的其实是需求本身；而 spec 一旦定稿，实现层面的分歧就变成了"哪种做法更满足这条验收标准"，这是可以靠测试收敛的分歧。
+| 要素 | 回答什么问题 | 缺失后果 |
+| --- | --- | --- |
+| 1. 场景与角色 | 谁在什么页面用它 | 不知道该传哪些参数 |
+| 2. 接口清单 | 有几个接口、什么顺序 | 时序错乱、重复请求 |
+| 3. 请求契约 | 方法、路径、参数、格式 | 参数名和类型靠猜 |
+| 4. 响应契约 | 字段、类型、单位、空值语义 | 渲染错、精度错 |
+| 5. 状态与错误 | 状态机、错误码、异常分支 | 异常路径裸奔 |
+| 6. 交互验收 | loading、空态、失败态怎么表现 | 一个 loading 打天下 |
 
-### 3.2 规范文档的编写标准
+第 4 和第 6 是前端特有、也最容易被忽略的。后端文档通常只写到响应字段，至于「字段为空时页面显示什么」，没人写——那正好是前端要填的部分。
 
-我总结了一份 spec 必须包含的六要素，缺一个就会留一处模糊：
+### 2.3 一份合格的 Spec 长什么样
 
-1. **目标与非目标**：明确这次不做什么，比做什么更重要
-2. **用户故事 + 验收标准**：用 Gherkin 的 `Given/When/Then` 写，可执行
-3. **领域模型与数据契约**：字段名、类型、精度、空值语义
-4. **接口契约**：请求/响应结构、错误码、幂等性
-5. **边界条件**：空数据、超时、权限、并发、大数据量
-6. **验收用例**：至少一条正常路径 + 两条异常路径
+判断标准有三条，我拿它当评审门槛：
 
-判断一份 spec 是否合格，有个很简单的测试：**把 spec 交给一个没参与过讨论的同事，他能不能独立判断某个实现是否合规？** 如果他说"这里我不确定"，说明还有歧义。
-
-还有两个更硬的判据，我拿来当门槛：
-
-- **可测试性**：每条验收标准都能翻译成一段 `given/when/then` 测试，翻译不出来的删掉或改写
-- **可反驳性**：spec 里每句话都可以被某个具体实现证明为错。凡是"性能要好""体验要流畅"这种无法反驳的，全部删掉
-
-关于"非目标"，很多人只写一句"本次不做 X"就结束了，这没意义。好的非目标要说明**为什么不做**，因为理由才是防止后续反复拉扯的东西：
-
-```markdown
-## 2. 非目标
-- 不做定时导出：定时任务的调度与失败重试是独立议题，
-  需要单独的 spec（见 .spec/features/scheduled-export/）
-- 不做 Excel 多 sheet：财务侧当前流程只消费 CSV，
-  上多 sheet 需要先改对账流程，成本高于收益
-- 不导出明细行：明细数据涉及商品成本价，对运营不可见
-```
-
-写成这样，两个月后有人再提"顺手加个定时导出"，你能直接引用 spec 说清为什么当时不做，而不是重新吵一遍。
-
-### 3.3 一份最小可用的 spec 模板
-
-下面这个模板我在多个项目里用了半年，删掉了所有不会真正被填的部分：
-
-```markdown
-# Feature: 订单对账单导出
-
-## 1. 目标
-运营可以在订单列表页，把当前筛选结果导出为 CSV 对账单，用于财务核对。
-
-## 2. 非目标
-- 不做定时导出
-- 不做 Excel 多 sheet
-- 不导出订单明细行，只导出订单汇总行
-
-## 3. 用户故事
-作为运营，我希望导出当前筛选条件下的订单，
-以便交给财务核对当日流水。
-
-## 4. 验收标准
-- Given 列表筛选为「状态=已支付，日期=2026-03-01..2026-03-31」
-  When 点击「导出对账单」
-  Then 下载文件名形如 orders_20260301_20260331_20260312.csv
-  And 文件只包含该筛选条件下的订单
-  And 金额列为两位小数、单位为元、无千分位
-  And 下单时间列格式为 YYYY-MM-DD HH:mm:ss，时区 Asia/Shanghai
-- Given 筛选结果超过 50000 条
-  When 点击「导出对账单」
-  Then 提示「数据量过大，请缩小筛选范围」，且不发起导出请求
-- Given 用户无 export:order 权限
-  When 访问导出接口
-  Then 返回 403，错误码 ORDER_EXPORT_FORBIDDEN
-
-## 5. 数据契约
-| 列名 | 字段 | 类型 | 规则 |
-| --- | --- | --- | --- |
-| 订单号 | orderNo | string | 原样输出 |
-| 下单时间 | createdAt | datetime | 转 Asia/Shanghai，秒级 |
-| 支付金额 | paidAmount | decimal(12,2) | 分转元，两位小数 |
-| 支付渠道 | channel | enum | wechat/alipay/unionpay/balance |
-| 订单状态 | status | enum | 输出中文名，不输出枚举值 |
-
-## 6. 接口
-POST /api/admin/orders/export
-Body: { status?, startDate?, endDate?, keyword? }
-200: text/csv; charset=utf-8（带 BOM）
-429: 同一用户 60s 内重复导出
-```
-
-注意这份 spec 里**没有一句关于怎么实现**。没有说用流式写入，没有说加索引——那些属于 Plan。
-
-### 3.4 输入输出约束
-
-规范解决了"做什么"，还需要约束"AI 能怎么动"。我通常在每个 spec 旁边放一个 `constraints.yml`：
-
-```yaml
-# .spec/features/order-export/constraints.yml
-allowed_paths:
-  - src/server/modules/order/**
-  - src/web/pages/orders/**
-  - src/shared/dto/order-export.dto.ts
-readonly_paths:
-  - src/shared/db/**
-  - package.json
-  - pnpm-lock.yaml
-forbidden:
-  - 新增运行时依赖
-  - 修改数据库 schema
-  - 修改 src/shared/db/**
-checks:
-  - pnpm lint
-  - pnpm test -- order-export
-  - pnpm build
-max_files_changed: 12
-max_diff_lines: 600
-```
-
-这几行约束的价值极高：
-
-- `readonly_paths` 挡住了"顺手改一下公共库"这类最危险的改动
-- `forbidden` 把评审意见前置成了硬性条款
-- `checks` 给 AI 一个自证清白的方式——它必须跑到全绿才算完成
-- `max_diff_lines` 防止它一口气重写整个模块
-
-有了约束，你才敢让它自主跑。
-
-### 3.5 AI 交互的七条经验
-
-这部分是踩坑踩出来的，按重要性排序：
-
-**1）一次只推进一个 task。** 一个 task 一个会话，做完清空。让 AI 同时处理"加接口 + 改前端 + 写迁移脚本"，它会在三处同时出错，你还要三处一起排查。
-
-**2）先让它复述验收标准。** 开新会话的第一句是："请先用三条以内复述你理解的验收标准，不要写代码。" 它复述错了，你立刻知道是 spec 有歧义，改 spec 比改代码便宜。
-
-**3）要求先出变更计划。** "先列出你会改哪些文件、每个文件改什么，等我确认。" 这一步能挡掉 80% 的越界改动。
-
-**4）用断言式语言，不用商量语气。** "可以考虑用 xxx" 会让 AI 有自己的发挥空间；"必须用 xxx，禁止引入 yyy" 才是约束。含糊的礼貌表达在提示词里是负资产。
-
-**5）把测试当作唯一事实来源。** 不要用"看起来对"验收，用 `pnpm test` 验收。spec 里的每条验收标准都应该对应至少一个测试用例，测试先写、实现后写。
-
-**6）每个 task 重置上下文。** 只给它 spec 摘要 + 当前 task + 相关文件，不要拖着一百轮聊天记录。长上下文不等于有效上下文。
-
-**7）明确禁止"顺便优化"。** 提示词结尾固定加一句："不要修改与本 task 无关的代码，不要顺手重构。" 这句话能省掉大量回滚工作。
-
-### 3.5.1 一套可以直接复用的提示词骨架
-
-把上面七条揉成一个模板，我每次都从这个骨架开始改：
-
-```text
-【上下文】
-项目根目录：/repo
-技术栈：Node 22 / TypeScript / Fastify / Kysely（见 .spec/constitution.md）
-相关文件：src/server/modules/order/**（只读以下文件：src/shared/db/**）
-
-【任务】
-实现 .spec/features/order-export/tasks.md 中的 T3：
-新增 POST /api/admin/orders/export 路由与权限校验。
-
-【必须】
-- 请求体用 zod 校验，字段与 spec 第 6 节一致
-- 无 export:order 权限返回 403 + ORDER_EXPORT_FORBIDDEN
-- 错误返回 Result<T, E>，禁止 throw 到路由层
-- 复用 services/export.service.ts 中已实现的方法
-
-【禁止】
-- 新增任何运行时依赖
-- 修改 src/shared/db/** 与 package.json
-- 修改与本 task 无关的文件
-
-【输出】
-1. 先用三条以内复述验收标准，不要写代码
-2. 列出将修改的文件与改动点，等我确认
-3. 确认后再实现，并跑 pnpm lint && pnpm test -- order-export
-```
-
-这个骨架里有三个刻意的设计：**上下文只给必要文件**、**必须与禁止成对出现**、**先复述再列计划最后才写代码**。第三点最反直觉，但它把"返工"提前成了"对齐"，而对齐只需要几秒。
-
-### 3.6 消除模糊性的方法
-
-模糊性不会自己消失，得靠结构化手段挤出来。下面是我常用的对照表：
-
-| 模糊表达 | 结构化写法 |
-| --- | --- |
-| 时间要正确 | 输出 `YYYY-MM-DD HH:mm:ss`，时区 `Asia/Shanghai`，不做夏令时处理 |
-| 金额要准确 | 内部用整数分存储，展示层转元，`decimal(12,2)`，四舍五入用 `ROUND_HALF_UP` |
-| 数据量大要处理 | 超过 50000 条直接拒绝，返回 400 + 错误码 EXPORT_TOO_LARGE |
-| 加个按钮 | 位置：列表页工具栏右侧；文案：导出对账单；loading 态：按钮禁用 + 文案变"导出中" |
-| 注意权限 | 需要 `export:order` 权限，无权限返回 403 + `ORDER_EXPORT_FORBIDDEN` |
-| 兼容老数据 | `channel` 为空的历史数据输出"未知"，不报错 |
-
-规律很清晰：**凡是能用一个具体值回答的，就不要用形容词。**
+1. **可复现**：一个没参与过需求评审的同事，只看这份文档能独立写完页面
+2. **可测试**：每条验收标准都能翻译成一条测试或一次手工验证步骤
+3. **可反驳**：每句话都能被某个具体实现证明为错。凡是「体验要好」这类形容词，一律删掉
 
 ---
 
-## 四、GitHub Spec Coding：把规范搬进平台
+## 三、模板：目录结构与完整骨架
 
-### 4.1 它解决什么问题
+### 3.1 目录结构
 
-自己写 spec 有个现实问题：文件放在仓库里，但没人强制它被执行。三个月后 spec 和代码就脱节了。
-
-GitHub 在 2025 年底把这套思路做进了平台：**spec 成为仓库里的一等公民，由平台负责校验、关联、追踪。** 它并不是一个新模型，而是一层编排——把你的 spec 文件、仓库上下文、CI 校验和 PR 流程串成一条流水线。
-
-### 4.2 目录布局
-
-接入后，仓库里会多出这样一个结构：
+每个业务模块一个目录，不要把所有接口堆在一个大文件里：
 
 ```
 .spec/
-├── constitution.md            # 项目级铁律：技术栈、代码风格、禁止事项
-├── features/
-│   └── order-export/
-│       ├── spec.md            # 做什么
-│       ├── plan.md            # 怎么做
-│       ├── tasks.md           # 分几步
-│       ├── constraints.yml    # 允许改哪里
-│       └── acceptance.feature # Gherkin 用例
-└── templates/
-    └── spec-template.md
+├── constitution.md                # 全局约定：技术栈、请求封装、错误处理
+├── templates/
+│   └── api-spec-template.md       # 模板本身，复制即用
+└── features/
+    ├── admin-login/               # B 端登录
+    │   ├── spec.md
+    │   ├── api.yaml               # OpenAPI 片段，供 mock 与类型生成
+    │   ├── plan.md
+    │   ├── tasks.md
+    │   └── constraints.yml
+    └── h5-order/                  # C 端订单
+        ├── spec.md
+        ├── api.yaml
+        ├── plan.md
+        ├── tasks.md
+        └── constraints.yml
 ```
 
-`constitution.md` 是平台最容易被低估的部分。它相当于给所有 AI 会话注入的常驻上下文：
+`constitution.md` 是常驻上下文，写一次，所有模块共享：
 
 ```markdown
-# Constitution
+# 前端接口规范（Constitution）
 
-## 技术栈（不可变更）
-- Node 22 + TypeScript 5.6 + Fastify 5
-- 数据库 PostgreSQL 16，ORM 用 Kysely
-- 前端 React 19 + TanStack Query
+## 技术栈
+- Vue 3.5 + TypeScript 5.6 + Vite 6
+- 状态管理 Pinia，请求 axios 1.7
+- B 端 UI 库 Element Plus，C 端自研组件 + Vant 按需
 
-## 代码约定
-- 错误处理统一返回 Result<T, E>，禁止 throw 到路由层
-- 时间统一 dayjs，禁止引入 date-fns / moment
-- 所有对外接口必须有 zod schema 校验
+## 请求约定
+- 所有请求走 src/api/client.ts 的实例，禁止直接 import axios
+- 统一响应包：{ code, message, data, requestId }
+- 业务成功 code === 0；HTTP 层错误由拦截器统一处理
+
+## 字段约定
+- JSON 字段一律 camelCase
+- 金额一律「分」为整数，展示层转元，保留两位小数
+- 时间一律 ISO 8601 带时区，展示层按用户时区转换
+- 枚举一律字符串，禁止用数字
 
 ## 禁止
-- 禁止引入新的运行时依赖（需在 PR 描述中说明并由 owner 批准）
-- 禁止修改 src/shared/db 下的迁移文件
-- 禁止在业务代码中拼接 SQL 字符串
+- 在组件内直接拼接口路径
+- 在组件内处理 401/403，一律交给拦截器
+- 引入新的请求库（如 fetch 封装）
 ```
 
-有了它，你就不必在每次对话里重复"我们用的是 Kysely 不是 Prisma"。
+### 3.2 spec.md 完整模板
 
-constitution 最大的风险是膨胀。我见过一份写到两千字的版本，里面塞了目录结构说明、部署流程、甚至团建通知。结果是 AI 的每次会话都背着大量无关上下文，关键约束反而被淹没。
-
-我现在维护它只有三条规则：
-
-- **只写"会改变 AI 决策"的内容**。目录说明、部署步骤不写，它们不影响写代码
-- **每条不超过两行**。写不下就说明这条约束不够具体，需要拆
-- **每季度删一次**。过期的技术栈、已废弃的禁止项，留着比删掉更危险
-
-一份健康的 constitution 大概在 40 到 80 行之间。超过一百行，你就该怀疑自己是不是在写 wiki。
-
-### 4.3 工具链
-
-平台提供一组 `gh spec` 子命令，常见用法：
-
-| 命令 | 作用 |
-| --- | --- |
-| `gh spec init` | 在仓库初始化 `.spec/` 结构与 constitution 模板 |
-| `gh spec new order-export` | 生成 feature 目录骨架 |
-| `gh spec clarify order-export` | 对 spec 做一致性检查，列出歧义点并追问 |
-| `gh spec plan order-export` | 基于 spec + 仓库代码生成 plan.md |
-| `gh spec tasks order-export` | 把 plan 拆成可独立验收的 tasks |
-| `gh spec run order-export --task 3` | 执行指定 task，产出 PR |
-| `gh spec verify order-export` | 跑 acceptance.feature 与 constraints 校验 |
-
-其中 `clarify` 是我用得最多的。它会主动指出"这里没有定义空值行为""这个错误码未在 spec 中出现"，把原本要靠 reviewer 发现的问题提前到了写 spec 阶段。
-
-### 4.4 完整工作流
-
-一条 feature 从零到合并，大致是六个阶段：
-
-```
-init ──> new ──> clarify ──> plan ──> tasks ──> run(×N) ──> PR ──> merge
-                    ↑                                        │
-                    └──────────── 验收不通过回到 spec ─────────┘
-```
-
-关键点在于：`run` 产出的 PR 会自动带上 spec 链接、task 编号和 acceptance 结果。评审时先看 spec 再看代码，判断"这段代码是否满足契约"，而不是"这段代码写得好不好"——前者的成本低得多。
-
-### 4.5 执行隔离与审计
-
-平台最容易被忽略、但对企业最关键的，是"AI 在什么边界里跑"这件事被显式化了。
-
-- **路径隔离**：`allowed_paths` 之外的文件，AI 连读都可能被限制；试图写入会被直接拒绝，并在 PR 描述里留下记录
-- **依赖隔离**：`pnpm-lock.yaml` 设为只读后，任何新增依赖都会失败，必须由人先合一个 PR 改锁文件
-- **命令白名单**：`checks` 里没列的命令不会被执行，避免 AI 自己跑迁移或删库
-- **审计链路**：每次 `run` 都会记录 spec 版本、constitution 版本、模型标识、执行耗时，出了问题能回溯"这段代码是在哪份规范下生成的"
-
-这一套东西的价值在事故之后才会被真正体会到。半年前我们遇到过一次公共工具库被 AI"顺手优化"，函数签名改了、调用方没改，线上报错时排查了两小时。现在同样的改动会直接卡在 `readonly_paths`。
-
-### 4.6 CI 与 PR 模板
-
-平台生成的 PR 会自动带一个检查项，本质就是一段工作流：
-
-```yaml
-# .github/workflows/spec-verify.yml
-name: spec-verify
-on:
-  pull_request:
-    paths: ['.spec/**', 'src/**']
-
-jobs:
-  verify:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: gh spec verify --feature ${{ github.event.pull_request.spec }}
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-```
-
-PR 模板则强制写上三件事：
+下面这份模板可以直接复制，方括号里是填写指引：
 
 ```markdown
-## Spec
-- Feature: order-export
-- Spec 版本: 3（2026-03-09）
-- Task: T3
+# [模块名] 接口 Spec
 
-## 验收
-- acceptance.feature: 4/4 passed
-- 单元测试: 11 passed
-- 越界检查: 1/12 files, 96/600 lines
+> 版本：v1.0 ｜ 状态：草稿 / 评审中 / 已定稿
+> 负责人：[@前端] [@后端]
+> 关联需求：[需求链接]
+> 最后更新：YYYY-MM-DD
 
-## 例外说明
-（如引入了 spec 未覆盖的行为，在此说明并请求 reviewer 确认）
+## 1. 场景说明
+- 端：B 端管理后台 / C 端 H5
+- 页面路径：[/order/list]
+- 使用者与目标：[运营需要按状态筛选并导出对账单]
+- 前置条件：[需登录且具备 order:list 权限]
+
+## 2. 接口清单
+
+| # | 用途 | 方法 | 路径 | 触发时机 |
+| --- | --- | --- | --- | --- |
+| 1 | 登录 | POST | /api/admin/auth/login | 点击登录 |
+| 2 | 获取当前用户 | GET | /api/admin/auth/me | 路由守卫 |
+| 3 | 订单列表 | GET | /api/admin/orders | 进入页面 / 筛选变更 |
+
+## 3. 请求契约
+
+### 3.1 POST /api/admin/auth/login
+| 参数 | 位置 | 类型 | 必填 | 约束 | 示例 |
+| --- | --- | --- | --- | --- | --- |
+| username | body | string | 是 | 4–32 字符 | admin |
+| password | body | string | 是 | 8–64 字符 | ******** |
+| remember | body | boolean | 否 | 默认 false | true |
+
+### 3.2 GET /api/admin/orders
+| 参数 | 位置 | 类型 | 必填 | 约束 | 示例 |
+| --- | --- | --- | --- | --- | --- |
+| status | query | string | 否 | 枚举见 4.2 | paid |
+| page | query | number | 否 | ≥1，默认 1 | 2 |
+| pageSize | query | number | 否 | 10/20/50，默认 20 | 20 |
+
+## 4. 响应契约
+
+### 4.1 统一响应包
+| 字段 | 类型 | 必有 | 说明 |
+| --- | --- | --- | --- |
+| code | number | 是 | 0 成功，非 0 为业务错误 |
+| message | string | 是 | 可直接展示的提示语 |
+| data | object \| null | 是 | 失败时为 null |
+| requestId | string | 是 | 排查用，需打进日志 |
+
+### 4.2 业务字段
+| 字段 | 类型 | 必有 | 单位/格式 | 空值语义 |
+| --- | --- | --- | --- | --- |
+| orderNo | string | 是 | 18 位数字串 | 不会为空 |
+| status | string | 是 | 枚举 | 不会有未知值 |
+| paidAmount | number | 是 | 分 | 未支付时为 0 |
+| createdAt | string | 是 | ISO 8601 带时区 | 不会为空 |
+
+## 5. 状态与错误
+
+### 5.1 状态机
+| 当前状态 | 允许操作 | 目标状态 | 不允许时的错误码 |
+| --- | --- | --- | --- |
+| pending_payment | 取消 | canceled | ORDER_CANNOT_CANCEL |
+
+### 5.2 错误码
+| code | 场景 | 前端处理 |
+| --- | --- | --- |
+| 40101 | 未登录/登录过期 | 跳登录，带 redirect |
+| 40301 | 无权限 | 展示 403 空态，不跳转 |
+| 42901 | 频率限制 | 提示 N 秒后重试 |
+
+## 6. 交互与验收
+| 状态 | 触发条件 | 页面表现 |
+| --- | --- | --- |
+| loading | 请求中 | 表格骨架屏，按钮禁用 |
+| empty | 200 且列表为空 | 空态插画 + 「暂无订单」 |
+| error | code ≠ 0 或网络错误 | 错误文案 + 重试按钮 |
+
+## 7. 变更记录
+| 版本 | 日期 | 变更内容 | 影响范围 |
+| --- | --- | --- | --- |
+| v1.0 | 2026-03-10 | 初版 | - |
 ```
 
-"例外说明"这一栏是刻意的产物。现实里总会有 spec 没写到的边缘情况，与其假装没有，不如给它一个正式的出口——这样例外会变成下一版 spec 的输入，而不是悄悄漂移。
+### 3.3 每个字段的填写规范
 
-### 4.7 与通用 Spec Coding 的差异
+模板里最容易敷衍的是「约束」和「空值语义」两列，而它们恰恰最有用。
 
-自己写 spec 和用平台跑，差别不只是"有没有工具"：
+| 字段 | 必须写清 | 反例 | 正例 |
+| --- | --- | --- | --- |
+| 类型 | 具体到 number/string/boolean | `object` | `number`（单位：分） |
+| 必有 | 是/否/条件必有 | 空着 | 「否，status=paid 时必有」 |
+| 单位 | 金额、时长、尺寸必须标 | `paidAmount: number` | `paidAmount: number，单位分` |
+| 格式 | 时间、ID、手机号 | `createdAt: string` | `ISO 8601，带 +08:00` |
+| 枚举 | 列出全部值 | `status: string` | `pending_payment / paid / shipped` |
+| 空值语义 | 为空表示什么 | 空着 | `null 表示未评价，不是 0 分` |
+| 默认值 | 不传时后端怎么处理 | 空着 | `pageSize 不传默认 20` |
 
-| 维度 | 通用 Spec Coding | GitHub Spec Coding |
+这份表格我贴在团队 wiki 上，评审时逐列过。规则很朴素：**凡是能用一个具体值回答的，就不要用形容词。**
+
+### 3.4 场景说明怎么写才不空
+
+「场景说明」这一节最容易被写成废话，比如「本模块用于登录」。写的时候逼自己回答四个问题：
+
+1. **谁在用**：运营、财务、普通消费者，他们的操作习惯完全不同
+2. **在什么设备上**：后台是 1440px 宽屏 + 鼠标；H5 是 375px 窄屏 + 单手 + 弱网
+3. **失败时能接受什么**：后台可以弹错误码详情，C 端用户看不懂错误码
+4. **前置条件是什么**：是否必须登录、是否需要权限、是否依赖上一步的结果
+
+B 端和 C 端的差异，我整理成一张对照表，填 spec 时直接看：
+
+| 维度 | B 端管理后台 | C 端 H5 |
 | --- | --- | --- |
-| 载体 | 自由，md 或飞书文档都行 | 固定在 `.spec/`，结构化 |
-| 校验 | 靠人 review | `clarify` / `verify` 自动检查 |
-| 上下文 | 每次手动喂 | constitution 常驻注入 |
-| 任务拆分 | 手工 | `tasks` 生成并带依赖顺序 |
-| 执行 | 复制粘贴到对话框 | `run` 直接产出 PR |
-| 可追溯 | 靠自觉 | spec ↔ task ↔ PR 双向链接 |
-| 门槛 | 低，一个人就能开始 | 中，需要接入与规范培训 |
+| 登录方式 | 账号密码 + 图形验证码 | 手机号验证码 / 微信授权 |
+| 会话时长 | 2 小时，可「记住我」 | 30 天，静默续期 |
+| 权限模型 | 角色 + 权限码，控制菜单与按钮 | 只有登录态，无细粒度权限 |
+| 列表形态 | 表格 + 分页器 + 批量操作 | 卡片流 + 上拉加载 |
+| 错误提示 | 明确错误码与原因 | 一句人话 + 重试 |
+| 数据量 | 单页 20–50 条 | 单页 10 条，滚动加载 |
+| 弱网处理 | 较少考虑 | 必须考虑：骨架屏、失败重试、离线提示 |
 
-结论：**一个人写代码，通用 Spec Coding 够用；五个人以上协作，平台化的收益才明显。**
+这张表最大的价值是**防止把 C 端的交互习惯抄到 B 端**。我见过后台表格做成无限滚动的——运营要导出第 7 页的数据，滚了三分钟。
+
+### 3.5 请求契约的细节约定
+
+参数表除了「名称、类型、必填」，还有五个容易漏的点，建议固定在模板里：
+
+- **位置**：query / path / header / body，写错位置接口直接 404
+- **数组怎么传**：`ids=1&ids=2` 还是 `ids=1,2`，两种后端都可能
+- **时间参数格式**：`2026-03-01` 还是 `2026-03-01T00:00:00+08:00`，跨时区时差别巨大
+- **空字符串算不算传值**：`keyword=` 是「搜索空串」还是「不筛选」
+- **默认值**：不传时后端用什么，前端要不要显式补
+
+举个真实例子。订单列表的日期筛选，前端传 `2026-03-01`，后端按 UTC 解析成 `2026-03-01T00:00:00Z`，也就是北京时间 3 月 1 日 08:00。运营筛「3 月 1 日」的第一单，恰好漏掉了零点到八点之间的数据。这种问题只能在 spec 里写清楚：
+
+```text
+startDate: string，格式 YYYY-MM-DD，按服务端 Asia/Shanghai 时区解释，
+表示当日 00:00:00（含）；与 endDate 组合为左闭右开区间 [start, end+1天)
+```
+
+### 3.6 配套的 api.yaml 与类型生成
+
+`spec.md` 给人看，`api.yaml` 给工具看。两者内容重复没关系，因为用途不同：md 写「为什么」和「页面怎么表现」，yaml 写机器可校验的结构。
+
+```yaml
+openapi: 3.1.0
+info:
+  title: 订单模块
+  version: 1.0.0
+paths:
+  /api/h5/orders:
+    get:
+      summary: 订单列表
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, pending_payment, paid, shipped, completed]
+            default: all
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, message, data, requestId]
+                properties:
+                  code: { type: integer, example: 0 }
+                  message: { type: string }
+                  requestId: { type: string }
+                  data:
+                    type: object
+                    required: [list, page, pageSize, total, hasMore]
+                    properties:
+                      list:
+                        type: array
+                        items: { $ref: '#/components/schemas/OrderItem' }
+                      page: { type: integer }
+                      pageSize: { type: integer }
+                      total: { type: integer }
+                      hasMore: { type: boolean }
+components:
+  schemas:
+    OrderItem:
+      type: object
+      required: [orderNo, status, statusText, totalAmount, createdAt]
+      properties:
+        orderNo: { type: string, example: '202603120001234567' }
+        status: { type: string, enum: [pending_payment, paid, shipped, completed, canceled] }
+        statusText: { type: string, example: 待支付 }
+        totalAmount: { type: integer, description: 单位：分 }
+        createdAt: { type: string, format: date-time }
+```
+
+有了 yaml，类型就不用再手写：
+
+```bash
+npx openapi-typescript .spec/features/h5-order/api.yaml -o src/types/h5-order.d.ts
+```
+
+生成之后，页面里用的 `OrderItem` 就是契约本身。后端加字段，重新生成就有；后端改字段名，编译期直接报错——**这是 spec 带来的最直接收益：把联调期的口头确认，变成了编译期的报错。**
+
+一个提醒：不要让 AI「顺手」手写一份 `OrderItem` 接口。两套类型并存时，AI 会挑一个用，而你永远不知道它挑了哪个。
 
 ---
 
-## 五、端到端实战：把「导出对账单」走两遍
+## 四、示例一：B 端管理后台登录模块
 
-下面用同一个需求，先走一遍 Vibe Coding，再走一遍完整 spec 流程，你可以直接照着复现。
+### 4.1 场景
 
-### 5.1 需求原文
+运营和财务共用一个管理后台，登录后按角色区分菜单；token 有效期 2 小时，支持「记住我」7 天；连续 5 次密码错误锁定 15 分钟。
 
-> 运营需要在订单列表页导出对账单，交给财务核对当日流水。要能按当前筛选条件导，金额和时间必须准确。
+### 4.2 填写后的 Spec（节选）
 
-### 5.2 第一遍：Vibe Coding
+```markdown
+## 1. 场景说明
+- 端：B 端管理后台
+- 页面路径：/login
+- 使用者：运营、财务、管理员
+- 目标：登录后进入工作台，按角色展示菜单
+- 前置条件：无（未登录状态）
 
-打开 AI 面板，输入：
+## 2. 接口清单
+| # | 用途 | 方法 | 路径 | 触发时机 |
+| --- | --- | --- | --- | --- |
+| 1 | 账号密码登录 | POST | /api/admin/auth/login | 点击登录 |
+| 2 | 拉取当前用户 | GET | /api/admin/auth/me | 路由守卫 |
+| 3 | 退出登录 | POST | /api/admin/auth/logout | 点击退出 |
 
+## 3. 请求契约
+### 3.1 POST /api/admin/auth/login
+| 参数 | 类型 | 必填 | 约束 | 示例 |
+| --- | --- | --- | --- | --- |
+| username | string | 是 | 4–32 位，字母数字下划线 | ops_zhang |
+| password | string | 是 | 8–64 位 | ******** |
+| remember | boolean | 否 | 默认 false，true 时 token 有效期 7 天 | true |
+
+## 4. 响应契约
+### 4.1 data 字段
+| 字段 | 类型 | 必有 | 说明 |
+| --- | --- | --- | --- |
+| token | string | 是 | JWT，放 Authorization: Bearer |
+| expiresIn | number | 是 | 秒，2 小时为 7200，记住我时 604800 |
+| user.id | string | 是 | 用户 ID |
+| user.name | string | 是 | 展示名 |
+| user.roles | string[] | 是 | 角色码，如 ["ops"] |
+| user.permissions | string[] | 是 | 权限码，如 ["order:list","order:export"] |
+
+## 5. 状态与错误
+| code | 含义 | 前端处理 |
+| --- | --- | --- |
+| 0 | 成功 | 存 token，跳 redirect 或 /dashboard |
+| 40101 | 用户名或密码错误 | 表单下方红字，不弹 toast |
+| 40102 | 账号被锁定 | 提示「账号已锁定，请 15 分钟后重试」 |
+| 40103 | 账号已禁用 | 提示联系管理员 |
+| 42901 | 登录过于频繁 | 按钮进入 60s 倒计时 |
+
+## 6. 交互与验收
+- 点击登录后按钮 loading，禁止重复提交
+- 密码错误时清空密码框并聚焦
+- 登录成功后写入 pinia 与 localStorage（记住我）或 sessionStorage
+- 已登录访问 /login 时直接重定向到 /dashboard
 ```
-帮我在订单列表加一个导出按钮，导出当前筛选条件下的订单为 CSV。
+
+注意这里没有一句写「用 axios 还是 fetch」「store 叫什么」。那些属于 Plan。
+
+### 4.4 两个容易忽略的分支
+
+**分支一：token 过期怎么续。** 后台挂着看数据，两小时后 token 失效，此时用户可能正在填一个表单。spec 必须定义：
+
+- 接口返回 40100 时，保留表单草稿（存 sessionStorage）
+- 跳登录后带 `redirect`，登录成功回到原路径
+- 同一时刻多个请求 401，只跳一次（用标志位去重）
+
+**分支二：权限为空是什么体验。** `permissions: []` 表示「登录成功但没有任何权限」。这时候不能跳 dashboard，也不该报错，正确表现是显示一个「暂未分配权限，请联系管理员」的提示页。这条不写，AI 大概率给你一个空白屏幕。
+
+### 4.3 Plan 与实现
+
+`plan.md` 只写技术决策：
+
+```markdown
+## 关键决策
+1. token 存 sessionStorage，勾选记住我时改存 localStorage
+2. 请求拦截器统一注入 Authorization，响应拦截器统一处理 401
+3. 权限用 v-permission 指令 + route.meta.permission 双重校验
+4. 菜单由 permissions 计算，不从后端拉菜单树
 ```
 
-返回的代码大致是（简化）：
+对应的 Vue 3 实现：
 
 ```ts
-// src/server/modules/order/export.ts
-import { stringify } from 'csv-stringify/sync';
+// src/api/client.ts
+import axios from 'axios'
 
-export async function exportOrders(req, res) {
-  const orders = await db.selectFrom('orders').selectAll().where('status', '=', req.query.status).execute();
-  const csv = stringify(orders, { header: true });
-  res.header('Content-Type', 'text/csv');
-  res.send(csv);
+export const client = axios.create({ baseURL: '/api', timeout: 10000 })
+
+client.interceptors.request.use((config) => {
+  const token = localStorage.getItem('token') ?? sessionStorage.getItem('token')
+  if (token) config.headers.Authorization = `Bearer ${token}`
+  return config
+})
+
+client.interceptors.response.use(
+  (res) => {
+    const { code, message, data } = res.data
+    if (code === 0) return data
+    if (code === 40101) throw new BizError(code, message, { silent: true })
+    if (code === 40100) {
+      clearAuth()
+      location.replace(`/login?redirect=${encodeURIComponent(location.pathname)}`)
+    }
+    throw new BizError(code, message)
+  },
+  (err) => {
+    if (err.response?.status === 401) {
+      clearAuth()
+      location.replace(`/login?redirect=${encodeURIComponent(location.pathname)}`)
+    }
+    throw err
+  }
+)
+```
+
+登录页只关心「拿到 token 后去哪」，异常分支已经由规范定义过了：
+
+```vue
+<script setup lang="ts">
+const form = reactive({ username: '', password: '', remember: false })
+const loading = ref(false)
+
+async function onSubmit() {
+  loading.value = true
+  try {
+    const data = await login(form)
+    setToken(data.token, form.remember, data.expiresIn)
+    router.replace(String(route.query.redirect || '/dashboard'))
+  } catch (e) {
+    // 40101 静默错误由表单展示，其余走全局 toast
+    if (e instanceof BizError && e.silent) fieldError.value = e.message
+    else ElMessage.error((e as Error).message)
+  } finally {
+    loading.value = false
+  }
+}
+</script>
+```
+
+---
+
+## 五、示例二：C 端 H5 订单模块
+
+### 5.1 场景
+
+H5 商城订单列表：下拉刷新、上拉加载、按状态切换 tab、点击进详情、待支付可取消。用户未登录时接口返回 401，需要带上当前路径跳登录。
+
+### 5.2 填写后的 Spec（节选）
+
+```markdown
+## 2. 接口清单
+| # | 用途 | 方法 | 路径 | 触发时机 |
+| --- | --- | --- | --- | --- |
+| 1 | 订单列表 | GET | /api/h5/orders | 首屏 / 下拉 / 上拉 / 切 tab |
+| 2 | 订单详情 | GET | /api/h5/orders/{orderNo} | 点击卡片 |
+| 3 | 取消订单 | POST | /api/h5/orders/{orderNo}/cancel | 待支付状态点击取消 |
+
+## 3. 请求契约
+### 3.1 GET /api/h5/orders
+| 参数 | 类型 | 必填 | 约束 | 说明 |
+| --- | --- | --- | --- | --- |
+| status | string | 否 | all / pending_payment / paid / shipped / completed | 默认 all |
+| page | number | 否 | ≥1，默认 1 | 页码 |
+| pageSize | number | 否 | 固定 10 | 与 H5 一屏条数对齐 |
+
+### 3.2 POST /api/h5/orders/{orderNo}/cancel
+| 参数 | 位置 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- | --- |
+| orderNo | path | string | 是 | 订单号 |
+| reason | body | string | 否 | 取消原因，≤50 字 |
+| Idempotency-Key | header | string | 是 | 前端生成的 uuid，防重复提交 |
+
+## 4. 响应契约
+### 4.1 列表项
+| 字段 | 类型 | 单位/格式 | 空值语义 |
+| --- | --- | --- | --- |
+| orderNo | string | 18 位 | 不为空 |
+| status | string | 枚举 | 不为空 |
+| statusText | string | 中文文案 | 不为空，前端不再自己映射 |
+| totalAmount | number | 分 | 不为空，最小 0 |
+| itemCount | number | 件 | 不为空 |
+| coverImage | string | URL | 可能为空，空时显示占位图 |
+| createdAt | string | ISO 8601 +08:00 | 不为空 |
+
+### 4.2 分页
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| list | array | 当前页数据，可能为空数组 |
+| page | number | 当前页 |
+| pageSize | number | 每页条数 |
+| total | number | 总条数，仅用于展示 |
+| hasMore | boolean | 是否还有下一页，以它为准，不要用 total 推算 |
+
+## 5. 状态机与错误
+| 当前 | 操作 | 目标 | 失败错误码 |
+| --- | --- | --- | --- |
+| pending_payment | 取消 | canceled | ORDER_CANNOT_CANCEL |
+| paid | 申请退款 | refunding | ORDER_CANNOT_REFUND |
+
+| code | 含义 | 前端处理 |
+| --- | --- | --- |
+| 40100 | 未登录 | 跳登录并携带当前路径 |
+| 40401 | 订单不存在 | 详情页展示「订单不存在」空态 |
+| 40901 | 状态已变更 | 提示后刷新列表 |
+
+## 6. 交互与验收
+- 首屏：骨架屏 3 条
+- 空列表：插画 + 「暂无相关订单」
+- 上拉到底：显示「没有更多了」，不再发请求
+- 取消成功：列表项状态就地更新为「已取消」，不整页刷新
+- 网络失败：保留已加载数据，底部显示「加载失败，点击重试」
+```
+
+### 5.3 用组合式函数收敛状态
+
+规范里「只有一个数据入口」这条约束，落到代码就是这样：
+
+```ts
+// src/composables/useOrderList.ts
+export function useOrderList(initialStatus: OrderStatus = 'all') {
+  const list = ref<OrderItem[]>([])
+  const status = ref(initialStatus)
+  const page = ref(1)
+  const hasMore = ref(true)
+  const loading = ref(false)
+  const error = ref<string | null>(null)
+
+  const isEmpty = computed(() => !loading.value && !error.value && list.value.length === 0)
+
+  async function load(reset = false) {
+    if (loading.value) return
+    if (!reset && !hasMore.value) return
+
+    loading.value = true
+    error.value = null
+    try {
+      const data = await fetchOrders({ status: status.value, page: reset ? 1 : page.value })
+      list.value = reset ? data.list : [...list.value, ...data.list]
+      page.value = data.page
+      hasMore.value = data.hasMore
+    } catch (e) {
+      error.value = (e as Error).message
+    } finally {
+      loading.value = false
+    }
+  }
+
+  watch(status, () => {
+    page.value = 1
+    hasMore.value = true
+    load(true)
+  })
+
+  return { list, status, loading, error, isEmpty, hasMore, load }
 }
 ```
 
-跑起来能导出。然后进入修 bug 循环：
+页面里只剩渲染，不再有第二种 loading：
 
-| 轮次 | 你的话 | 结果 |
-| --- | --- | --- |
-| 2 | 金额要两位小数 | 加了 `toFixed(2)`，但单位还是分 |
-| 3 | 时间是 UTC，要北京时间 | 加了 `-8` 小时，但没处理跨天 |
-| 4 | 只筛了状态，日期条件没带 | 补了日期，但把第 2 轮的金额格式改回去了 |
-| 5 | 文件名区分一下 | 改成 `orders.csv` 加时间戳，但下载名仍被后端覆盖 |
+```vue
+<script setup lang="ts">
+const { list, status, loading, error, isEmpty, hasMore, load } = useOrderList()
+onMounted(() => load(true))
+</script>
 
-总计约 5 轮交互、40 分钟，产出 90 行代码，其中 3 处逻辑与需求不符，且没有一条测试。
-
-**这就是 Vibe Coding 的真实成本：不是写不出来，而是你不知道它写错了什么。**
-
-把五次修 bug 归类，会发现它们其实是三类问题，而且都不是"AI 能力不够"：
-
-| 类型 | 具体表现 | 根因 |
-| --- | --- | --- |
-| 语义缺失 | 单位是分不是元、时区是 UTC | 提示里没写，AI 只能猜 |
-| 约束遗忘 | 第 4 轮把第 2 轮的金额格式改回去 | 长会话上下文被稀释 |
-| 边界未定义 | 十万条数据超时、无权限也能导 | 需求里没有"异常路径"这一节 |
-
-三类问题的共同点是：**它们都能在写代码之前被定义清楚。** 这正是 spec 的用武之地——不是让 AI 变聪明，而是让它没有猜的空间。
-
-### 5.3 第二遍：先写 spec
-
-初始化并新建：
-
-```bash
-gh spec init
-gh spec new order-export
+<template>
+  <van-pull-refresh v-model="refreshing" @refresh="load(true)">
+    <van-list v-model:loading="loading" :finished="!hasMore" @load="load()">
+      <OrderCard v-for="o in list" :key="o.orderNo" :order="o" />
+    </van-list>
+    <EmptyState v-if="isEmpty" text="暂无相关订单" />
+    <RetryBar v-if="error" :text="error" @retry="load(true)" />
+  </van-pull-refresh>
+</template>
 ```
 
-填 `spec.md`（内容即 3.3 节的模板），然后跑一致性检查：
+### 5.4 订单模块必须写进 spec 的四个坑
 
-```bash
-gh spec clarify order-export
+**坑一：tab 切换的竞态。** 用户从「全部」快速切到「待支付」，两个请求同时在飞，慢的那个后回来，列表就串了。spec 里要写：切换 tab 时取消上一个请求，或给请求打上 `status` 标记，回来时比对当前 tab 再决定是否渲染。
+
+**坑二：取消订单的幂等。** 用户手抖点两下，或者网络抖动重发，第二次会返回 `ORDER_CANNOT_CANCEL`。这时不能弹「取消失败」，因为订单其实已经取消了。正确写法是：服务端对同一 `Idempotency-Key` 返回首次结果，前端拿到 `40901` 时刷新状态而不是报错。
+
+**坑三：列表就地更新。** 取消成功后整页刷新会很卡（H5 弱网尤其明显）。规范里明确：用返回的最新订单对象替换列表里对应 `orderNo` 的项，同时更新 tab 计数。
+
+**坑四：状态文案谁负责。** 后端返回 `statusText` 就不要再让前端写一份 `statusMap`。两套映射必然会有一天对不上——后端加了 `refunding`，前端显示 `undefined`。
+
+这四条写进 spec 的「交互与验收」，比写在代码注释里有效得多：AI 读到约束，你也能拿它当验收清单。
+
+### 5.5 同一个订单，B 端要补哪些
+
+同一条订单业务线，管理后台的订单表格和 H5 的订单流，字段一样但用法不同。很多人直接把 H5 的 spec 复制到后台，结果漏掉一半功能：
+
+| 能力 | H5 | B 端后台 | spec 里要额外写清的内容 |
+| --- | --- | --- | --- |
+| 数据范围 | 只看自己的订单 | 看全部，可按商户/渠道筛选 | 筛选参数、默认时间范围 |
+| 操作 | 取消、申请退款 | 改价、备注、批量发货、导出 | 权限码、二次确认、操作日志 |
+| 展示 | 卡片流 | 表格 + 固定列 + 合计行 | 列宽、空列渲染、合计口径 |
+| 分页 | 上拉加载 | 分页器，支持跳页与切换页大小 | 页码越界处理、切换时是否重置 |
+| 导出 | 无 | 按当前筛选条件导出 | 上限条数、超限提示、异步任务 |
+
+一个具体例子：后台要显示「列表合计金额」。这个数字谁来算？
+
+- 前端算当前页：翻页后数字会变，运营会以为数据错了
+- 后端给全量合计：需要一个额外字段 `summary.totalAmount`
+- 后端给筛选条件合计：需要再调一个汇总接口
+
+三种方案体验完全不同，但代码量差不多。**这种事必须在 spec 里定下来**，否则 AI 会选最容易实现的那种（前端算当前页），然后在演示会上被质疑。
+
+写法也很简单：
+
+```text
+summary.totalAmount: number，单位分，表示「当前筛选条件下全部订单」的合计，
+不受分页影响。前端在表格右上角展示，与列表同时请求，同一响应返回。
 ```
-
-输出：
-
-```
-✔ 已读取 .spec/features/order-export/spec.md
-⚠ 2 处歧义：
-  1. 「支付金额」未定义单位与精度（spec 第 5 节缺失）
-  2. 「数据量过大」未给出阈值与响应（spec 第 4 节仅有描述）
-→ 建议补充后重新运行
-```
-
-补上 `decimal(12,2)` 和 `50000` 阈值，再跑一次，通过。
-
-这一步的价值在于：**歧义在写代码之前就被发现了，而不是在第五轮对话里。**
-
-### 5.4 生成 plan
-
-```bash
-gh spec plan order-export
-```
-
-产出 `plan.md`，关键片段：
-
-```markdown
-## 涉及文件
-- src/server/modules/order/routes/export.ts（新增）
-- src/server/modules/order/services/export.service.ts（新增）
-- src/shared/dto/order-export.dto.ts（新增）
-- src/web/pages/orders/components/ExportButton.tsx（新增）
-
-## 关键决策
-1. 流式写入：用 pg-cursor 分批读（500 条/批），避免全量载入内存
-2. 时间转换在 SQL 层完成：`to_char(created_at AT TIME ZONE 'Asia/Shanghai', ...)`
-3. 金额转换在 service 层：`(paid_amount / 100).toFixed(2)`，避免浮点误差
-4. 限流基于 Redis 键 `export:{userId}`，TTL 60s
-
-## 风险
-- 十万级数据下单次导出约 8s，需前端给出进度提示
-```
-
-注意这份 plan 里没有"改 spec"的余地——它只能在 spec 划定的范围内做技术取舍。
-
-### 5.5 拆 tasks
-
-```bash
-gh spec tasks order-export
-```
-
-产出：
-
-```markdown
-- [ ] T1 定义 DTO 与 zod schema，补单测
-- [ ] T2 实现 export.service（流式查询 + 格式化）
-- [ ] T3 新增 POST /api/admin/orders/export 路由与权限校验
-- [ ] T4 前端导出按钮 + 筛选条件透传 + 429 提示
-- [ ] T5 补 acceptance.feature 与 E2E
-```
-
-每个 task 都能独立跑测试，也可以独立回滚。
-
-### 5.6 执行
-
-```bash
-gh spec run order-export --task 1
-```
-
-平台会：读取 constitution → 加载 spec/plan/task → 在受限路径内改代码 → 跑 `checks` → 开 PR。
-
-```
-✔ 修改 1 个文件（+38 -0）
-✔ pnpm lint 通过
-✔ pnpm test -- order-export 通过（6 passed）
-→ 已创建 PR #482  T1: 定义导出 DTO 与 zod schema
-```
-
-依次跑完 T1~T5，得到 5 个 PR（可配置合并为一个）。
-
-### 5.6.1 执行失败了怎么办
-
-第一次跑 T2 时翻车过，值得写下来。输出是这样：
-
-```
-✖ 修改 2 个文件（+142 -8）
-✔ pnpm lint 通过
-✖ pnpm test -- order-export 失败（1 failed）
-  ● 空数据时导出空文件，期望返回 204
-→ 已停止，未创建 PR
-```
-
-这时候有三种可能，处理方式完全不同：
-
-1. **spec 没写清楚**：这段逻辑确实没定义空数据行为 → 回 spec 补一条，重新 `clarify`
-2. **plan 错了**：spec 写了，但 plan 选了会丢空数据的实现 → 改 plan，重跑该 task
-3. **实现错了**：spec 和 plan 都对，AI 只是没写好 → 直接重跑，或人工接管
-
-判断顺序建议从上往下：**先怀疑 spec，再怀疑 plan，最后才怀疑实现。** 因为反向判断会让你不停重试同一个错误前提。
-
-还有个硬规则：**同一个 task 连续失败三次，停下来改 spec，不要再重试。** 重试是在赌模型运气，改 spec 才是消除不确定性。
-
-### 5.7 验收
-
-PR #482 的描述里自动附带：
-
-```markdown
-Spec: .spec/features/order-export/spec.md
-Task: T1
-Acceptance: 3 scenarios, 3 passed
-Constraints: 1/12 files, 38/600 lines
-```
-
-reviewer 只需回答两个问题：这段代码是否满足 spec？是否越界？——不需要理解全部实现。
-
-这带来了一个不太明显但很重要的变化：**评审的语气变了**。以前 review 里高频出现的"我觉得这里可以更好"，现在变成了"验收标准第 3 条没覆盖"。前者讨论品味，容易变成拉锯；后者讨论事实，通常五分钟能结束。
-
-当然，前提是 spec 本身的评审要足够认真。我的建议是把评审精力前置：spec 定稿时集体看二十分钟，比最后在 PR 里吵两小时划算得多。spec 阶段改一句话的成本，是代码阶段的十分之一。
-
-五条验收标准全部对应测试：
-
-```ts
-it('金额为两位小数且单位为元', async () => {
-  const row = await formatRow({ paidAmount: 19990 });
-  expect(row.金额).toBe('199.90');
-});
-
-it('时间转为 Asia/Shanghai', async () => {
-  const row = await formatRow({ createdAt: '2026-03-01T16:30:00Z' });
-  expect(row.下单时间).toBe('2026-03-02 00:30:00');
-});
-```
-
-### 5.8 复现清单
-
-如果你要照着做一遍，命令序列是：
-
-```bash
-gh spec init
-gh spec new order-export
-# 编辑 spec.md，补齐数据契约与边界
-gh spec clarify order-export
-gh spec plan order-export
-gh spec tasks order-export
-gh spec run order-export --task 1
-gh spec run order-export --task 2
-gh spec run order-export --task 3
-gh spec run order-export --task 4
-gh spec verify order-export
-```
-
-同一需求，两条路径的差别：Vibe 约 40 分钟、5 轮对话、0 个测试、3 处偏差；Spec 约 55 分钟（其中 25 分钟写规范）、6 个 PR、11 个测试、0 处偏差。
 
 ---
 
-## 六、三种模式对比与迁移建议
+## 六、从初始化到交付的完整流程
 
-### 6.1 效率对比
+下面是可照着做的八步，每步都有明确产出。
 
-| 指标 | Vibe Coding | 通用 Spec Coding | GitHub Spec Coding |
+### 第 0 步：前置准备
+
+确认三件事，缺一件就先补齐：
+
+- 后端有接口定义（Swagger / Apifox / 口头都行，能拿到字段就够）
+- 有一个真实的测试环境地址，或者能造 mock 的 JSON 样例
+- 明确这个模块的验收人是谁（产品？后端？测试？）
+
+### 第 1 步：初始化规范目录
+
+```bash
+gh spec init                     # 生成 .spec/ 与 constitution 模板
+gh spec new admin-login          # 生成 feature 目录骨架
+```
+
+如果不用平台，手工也行：
+
+```bash
+mkdir -p .spec/features/admin-login && cp .spec/templates/api-spec-template.md .spec/features/admin-login/spec.md
+```
+
+### 第 2 步：抓取真实响应
+
+**这一步不能省。** 不要凭记忆填字段，直接抓一次真实响应：
+
+```bash
+curl -s -H "Authorization: Bearer $TOKEN" \
+  "https://api.example.com/api/admin/orders?page=1&pageSize=20" | jq .
+```
+
+把返回贴进 spec 的「响应契约」表，逐个字段标类型和单位。凡是拿不准单位的，去问后端，不要猜。
+
+### 第 3 步：填 spec
+
+按模板顺序填：场景 → 清单 → 请求 → 响应 → 状态与错误 → 交互验收。三个经验：
+
+- **先填错误码表**，它最容易漏，也最影响体验
+- **枚举必须列全**，只写「状态」等于没写
+- **空值语义单独一列**，`null`、`0`、`""`、`[]` 含义完全不同
+
+字段信息只有三个来源，按可靠程度排：
+
+1. **真实抓包**：最准，连空值长什么样都能看到
+2. **后端 Swagger / Apifox**：准，但经常滞后于代码
+3. **问后端同事**：最不准，因为他会凭记忆回答「应该是字符串」
+
+永远别用第四种——「我觉得应该是」。那正是 AI 会替你做的事，也正是你要避免的。
+
+### 第 4 步：跑一致性检查
+
+```bash
+gh spec clarify admin-login
+```
+
+它会指出类似问题：
+
+```
+⚠ 3 处需确认：
+  1. 接口 2「获取当前用户」未定义 401 时的行为
+  2. 字段 permissions 未说明为空数组的含义
+  3. 未定义重复点击登录的处理（是否防重）
+```
+
+这三条全是真实会出问题的地方。自查清单也可以直接用：
+
+- [ ] 每个接口都有成功响应示例
+- [ ] 每个可能失败的接口都有错误码
+- [ ] 每个枚举都列全取值
+- [ ] 每个金额字段都标了单位
+- [ ] 每个时间字段都标了格式与时区
+- [ ] 每个列表都有空态定义
+- [ ] 每个按钮都有 loading 与防重
+
+### 第 4.5 步：开一场二十分钟的评审
+
+规范写完之后，一定要拉后端和产品过一遍，二十分钟足够。别自己埋头写完就开工——你一个人想不全「后端为什么这么设计」。
+
+评审只做三件事，按顺序：
+
+1. **对齐字段**：逐个念响应字段，让后端确认类型、单位、是否可能为空
+2. **对齐错误码**：把前端需要区分的分支列出来，问「这个场景返回什么码」
+3. **对齐变更**：问一句「这几个接口最近有改动计划吗」，有就顺便写进 spec 的变更记录
+
+会议产出一个结论就够了：**spec 定稿，版本号 +1**。定稿之后的任何改动都要走变更记录，这样三个月后有人问「为什么分页字段叫 list」，你能翻到那一行。
+
+### 第 5 步：生成 plan 与 tasks
+
+```bash
+gh spec plan admin-login
+gh spec tasks admin-login
+```
+
+产出大致是：
+
+```
+T1 封装 client.ts 与 BizError，补拦截器单测
+T2 实现 login / me / logout 三个 api 函数与类型
+T3 登录页表单校验 + 错误码分支
+T4 路由守卫与权限指令
+T5 补 E2E：登录成功、密码错误、token 过期
+```
+
+### 第 6 步：按 task 让 AI 实现
+
+每个 task 单独开会话，提示词带上契约，而不是带上「帮我想」：
+
+```text
+【上下文】Vue 3 + TS，请求走 src/api/client.ts，错误码见 .spec/features/admin-login/spec.md 第 5 节
+【任务】实现 T3：登录页表单校验与错误码分支
+【必须】40101 用表单红字、40102/40103 用 toast、42901 触发 60s 倒计时
+【禁止】修改拦截器、新增请求库、改动其他页面
+【输出】先复述验收标准，再列改动文件，确认后实现
+```
+
+给 H5 订单模块写提示词时，只需要换掉任务段，约束段几乎不动：
+
+```text
+【任务】实现 T2：useOrderList 组合式函数
+【必须】沿用 spec 4.2 的分页字段，以 hasMore 判断是否继续加载；
+        切换 status 时丢弃上一次请求的响应
+【禁止】在组件内 new 一个 axios 实例；用 total 推算 hasMore
+【输出】先说明请求竞态怎么处理，再给出实现
+```
+
+如果同一个 task 连续失败三次，停下来改 spec，不要继续换提示词重试。重试是在赌运气，改 spec 才是消除不确定性——因为三次都错，通常说明这句话本身有歧义。
+
+### 第 7 步：联调与自测
+
+联调阶段最重要的是**别等后端**。spec 里的响应契约写完，就可以用本地 mock 把页面跑完：
+
+```ts
+// vite.config.ts —— 仅开发环境
+server: {
+  proxy: {
+    '/api': {
+      target: 'http://localhost:4010',   // mock 服务
+      changeOrigin: true,
+    },
+  },
+},
+```
+
+mock 数据直接取自 spec 的 `samples/`，保证和真实字段一致。这样后端接口还没好，页面已经能交付验收了。
+
+用 spec 里的验收表逐条走：正常路径 + 至少两条异常路径。异常路径可以这样造：
+
+```bash
+# 造 401：清掉 token
+localStorage.removeItem('token')
+# 造 429：连续快速点击 6 次
+# 造 409：两个标签页同时取消同一订单
+```
+
+### 第 8 步：交付与归档
+
+交付物不是「代码写完」，而是：spec 定稿 + 变更记录 + PR 里附验收结论。
+
+```markdown
+## Spec
+- Feature: admin-login
+- 版本: v1.1（新增 42901 倒计时）
+- 验收: 6/6 passed
+
+## 例外说明
+后端暂未返回 permissions，前端临时用 roles 推导，已在 spec 中标注 TODO
+```
+
+---
+
+## 七、常见问题
+
+**Q1：后端没有接口文档，只有口头约定怎么办？**
+
+先抓包。用真实账号走一遍页面，把每个请求的 URL、参数、响应存成 JSON，放进 `.spec/features/<feature>/samples/`。这份样例就是事实来源，比口头靠谱。
+
+**Q2：接口字段三天两头变，写 spec 不是白写？**
+
+正是因为会变，才要写。字段变了，改一处 spec、改一处类型定义，编译器会告诉你哪里要跟着改；不写 spec，就靠人肉记住「上周改过 total 的名字」。
+
+**Q3：token 存 localStorage 还是 cookie？**
+
+这不是前端单方面决定的，写进 spec 让后端一起确认。如果要防 XSS，选 httpOnly cookie + CSRF token；如果要跨端复用（H5 + 小程序），选 header。**先定结论，再写代码**，别让 AI 随机选一个。
+
+**Q4：分页到底用 `total` 还是 `hasMore`？**
+
+以 `hasMore` 为准。`total` 在深分页和数据变动时会不准，用它推算「还有没有下一页」迟早出现空白页。
+
+**Q5：金额为什么要用「分」？**
+
+浮点数运算会丢精度，`0.1 + 0.2 !== 0.3`。前端只在展示时 `(fen / 100).toFixed(2)`，输入时反向转换。这条写进 constitution，AI 就不会再自作聪明用元。
+
+**Q6：错误码是前端定还是后端定？**
+
+由后端定义语义，前端定义「拿到这个码后页面怎么表现」。两者都写进 spec，缺一个就会出现「弹了个看不懂的 toast」。
+
+**Q7：老项目没写过 spec，要不要全量补？**
+
+不要。只补「正在改的模块」。下个迭代要动订单，就补订单；不动的一律不补。全量补文档的项目，通常补到一半就停了。
+
+**Q8：spec 写多细算合适？**
+
+一个判据：**换个人能不能不看代码就接完这个页面**。能，就够了；不能，说明还缺交互或错误分支。至于「用什么状态管理」这种，属于 plan，不写进 spec。
+
+**Q9：AI 生成的代码和 spec 不一致，改哪个？**
+
+先判断谁对。如果 spec 对，改代码；如果实现过程中发现 spec 漏了场景，**先改 spec 再改代码**。直接改代码不改 spec，三次之后文档就没人信了。
+
+**Q10：这块要不要用 GitHub Spec Coding 平台？**
+
+一个人或两三个人的项目，模板 + 自查清单就够用。五人以上、需要审计和可追溯时，平台的价值才体现出来——它把「规范有没有被执行」从靠自觉变成了靠检查。
+
+**Q11：一个页面调了 8 个接口，spec 要写多长？**
+
+按「一个页面一份 spec」拆，不要按接口拆。8 个接口各写一份，反而看不出调用时序和依赖关系。页面的时序图比接口列表重要：哪个先调、哪个可以并发、哪个失败会阻塞页面。
+
+**Q12：设计稿改了，spec 要跟着改吗？**
+
+要，但只改「交互与验收」那一节。字段和错误码基本不受设计改版影响，而 loading、空态、按钮位置这些会。把这两类内容分开放，改版时只动一处。
+
+**Q13：AI 写出来的东西和我预期的完全不一样，是提示词的问题吗？**
+
+先看 spec 里有没有写清这件事。如果没有，那是 spec 不够；如果写了但 AI 没照做，才是提示词或模型的问题。这个顺序很重要——大部分人第一反应是换提示词，结果在同一个缺口上反复失手。
+
+**Q14：这份 spec 要跟进代码仓库吗？**
+
+要，而且和代码放在同一个分支里。spec 跟着代码走，才能保证「回滚代码的同时回滚约定」。放在外部文档工具里，半年后必然出现两份互相矛盾的事实。
+
+---
+
+## 八、三种方式对比
+
+| 维度 | 纯 Vibe | 模板 + 自查 | 平台化 Spec |
 | --- | --- | --- | --- |
-| 首次跑通耗时 | 最快 | 中 | 中（含平台学习成本） |
-| 需求偏差率 | 高 | 低 | 很低 |
-| 返工成本 | 高，且后置 | 低 | 低 |
-| 可复现性 | 差 | 中 | 高 |
-| 团队协作 | 差 | 中 | 好 |
-| 维护成本 | 高 | 低 | 低 |
-| 适合规模 | 1 人 / 1 天 | 1~3 人 | 3 人以上 / 长期项目 |
+| 上手成本 | 零 | 低 | 中 |
+| 首次开发速度 | 最快 | 中 | 中 |
+| 联调返工 | 高 | 低 | 很低 |
+| 异常路径覆盖 | 差 | 好 | 好 |
+| 多人协作 | 差 | 中 | 好 |
+| 适合规模 | 1 人 / 1 天 | 1–4 人 | 5 人以上 |
 
-一个反直觉的结论：**短任务上 Vibe 更快，长任务上 Spec 更快。** 分水岭大约在"这个需求会活过两周吗"。会，就走 spec。
+分水岭还是那句话：**这个模块会活过两周吗？** 会，就先写 spec。
 
-选型上我有个更粗暴的判断：看**这个改动有多少个"以后可能被别人改"的地方**。一个改文案的按钮，没人会改第二遍，Vibe 就够；一个会被运营反复调规则的导出功能，就要 spec。代码的生命周期越长，前置投入的回报越高。
+---
 
-### 6.2 适用场景
+## 附录：交付前最后一页
 
-- **Vibe**：脚本、原型、探索性验证、UI 草稿、个人工具、学习
-- **通用 Spec**：单人项目、小团队、需求相对稳定的模块、对流程改造敏感的老项目
-- **GitHub Spec Coding**：多人协作、需要审计、合规要求、需求频繁变更、AI 参与度高的仓库
+把这一页打印出来贴在显示器边上，比任何方法论都管用。
 
-### 6.3 常见坑点
+```markdown
+## 模块：__________    版本：______    日期：______
 
-**Vibe 的坑：**
+### 契约
+[ ] 每个接口都有请求参数表（位置/类型/必填/约束）
+[ ] 每个响应字段都标了单位与空值语义
+[ ] 枚举取值列全，前端不再自建映射
+[ ] 时间格式与时区明确
+[ ] 金额单位明确，且写明展示层如何转换
+[ ] 分页以 hasMore 判断，不靠 total
 
-- 把探索阶段的代码直接提交主分支
-- 用"看起来对"验收，测试覆盖率是 0
-- 长会话里约束被稀释，越改越偏
-- 没有记录被否决的方案，三个月后重复讨论
+### 异常
+[ ] 401 / 403 / 429 分别怎么表现，写清楚了
+[ ] 状态机的非法流转有对应错误码
+[ ] 防重复提交有方案（禁用 + 幂等键）
 
-**Spec 的坑：**
+### 交互
+[ ] loading、空态、失败态、无权限态，四态齐全
+[ ] 弱网与超时有兜底
+[ ] 移动端考虑单手操作与 375px 宽度
 
-- **规范写成了实现文档。** 在 spec 里写"用 Redis 限流"，这是 plan 的内容，会让 spec 失去稳定性
-- **规范过度设计。** 一个改文案的需求也写三页 spec，团队会集体抵触
-- **spec 与代码脱节。** 改代码不改 spec，三次之后 spec 变成历史文献
-- **验收标准不可执行。** "界面要友好"这种话写进 spec 等于没写
-
-**平台化的坑：**
-
-- constitution 写成团队内部黑话，AI 读不懂
-- `allowed_paths` 放太宽，等于没约束
-- 把 `run` 当黑盒，PR 不看直接合
-- 一次性全量迁移，团队一周内放弃
-
-### 6.3.1 两个真实的翻车复盘
-
-**复盘一：spec 写成了实现文档。**
-
-我们有个"消息推送"的 spec，里面写了"使用 Redis 做去重，key 为 `push:{userId}:{msgId}`，TTL 24h"。三个月后要换掉 Redis，结果整个 spec 作废——因为它的验收标准里混进了实现细节，换实现就意味着"规范失效"。
-
-修正方式很机械：把 spec 里所有动词是"用/采用/基于"的句子挪进 plan，spec 只保留"外部可观察的行为"。现在那份 spec 只写"同一消息 24 小时内对同一用户最多推送一次"，换任何实现都不用改。
-
-**复盘二：约束放太宽，等于没有约束。**
-
-一开始我们的 `allowed_paths` 直接写成 `src/**`，想着"别限制太死"。结果一次 task 里，AI 为了修类型错误顺手改了 7 个公共组件，PR 变成了 400 行——reviewer 直接放弃细看，合并后炸了两个页面。
-
-后来收紧到具体模块，改不动的文件写在 `readonly_paths` 里。有意思的是，AI 并没有因此"做不出需求"：它反而更专注，因为选择变少了。**约束不是限制能力，是缩小搜索空间。**
-
-### 6.4 成本与产出
-
-写规范有成本，别假装没有。以"导出对账单"这个规模的需求为例：
-
-| 环节 | Vibe | Spec 流程 |
-| --- | --- | --- |
-| 需求澄清 | 0 | 15 min |
-| 写 spec + clarify | 0 | 25 min |
-| 写 plan + tasks | 0 | 10 min |
-| 执行 | 40 min | 25 min（5 个 task） |
-| 评审 | 35 min（逐行读） | 12 min（对契约） |
-| 回归修复 | 60 min | 5 min |
-| **合计** | **135 min** | **92 min** |
-
-注意最后两行：Vibe 的省时发生在前面，代价发生在后面。而"回归修复"这一项在真实项目里往往是长尾——它不会一次性结算，而是零散地出现在上线后的一两周里。
-
-对个人项目，这笔账可能不划算：写 spec 的 50 分钟足够你 Vibe 三遍。但对一个会被反复修改、会在半年后被人接手的模块，**规范是唯一能把"这次做对了"变成"下次还能做对"的东西**。
-
-### 6.4 迁移路径
-
-我的建议是四步走，不要跳：
-
-**第一步：先建立"探路 + 落地"双阶段习惯。** 任何需求先 Vibe 二十分钟探坑，然后用 spec 重做。这一步不改工具，只改流程，成本最低。
-
-**第二步：给现有仓库补 constitution。** 把技术栈、代码约定、禁止事项写成一份两页的文档，放在 `.spec/constitution.md`。即使暂时不用平台，这份文档也能直接喂给任何 AI 对话。
-
-**第三步：挑一个中等需求试点完整流程。** 不要选最复杂的，也不要选改文案的。选一个"三天能做完、涉及前后端、有明确验收标准"的需求，跑完 spec → plan → tasks。
-
-**第四步：接入平台，但先只开 `clarify` 与 `verify`。** 这两个命令不改代码，风险为零，却能立刻暴露规范质量问题。等团队习惯了再看 `run`。
-
-推进过程中最大的阻力通常不是工具，而是这句话："写这个太慢了，我直接问 AI 十分钟就完事了。"
-
-我一般不在理念上争，而是让他们跑一次对比：同一个需求，先 Vibe 做一遍，再按 spec 做一遍，把评审时间和回归时间都记下来。**没有人会在亲眼看到 135 分钟对 92 分钟之后再坚持原来的做法。** 数据比道理有说服力。
-
-### 6.5 团队落地清单
-
-- [ ] `.spec/constitution.md` 存在且不超过两页
-- [ ] 每个 feature 有独立目录，spec 与 plan 分离
-- [ ] 每条验收标准都能对应到至少一个测试
-- [ ] constraints 里 `readonly_paths` 覆盖了公共库
-- [ ] PR 模板里带上 spec 链接与 acceptance 结果
-- [ ] 代码合并前 spec 同步更新
-- [ ] 每月清理一次失效的 spec
+### 交付
+[ ] spec 已评审定稿，版本号已更新
+[ ] 类型由 api.yaml 生成，没有手写重复类型
+[ ] PR 里附了验收结论与例外说明
+```
 
 ---
 
 ## 结语
 
-Vibe Coding 让我第一次感受到"想法直接变成东西"的快感，这一点没必要否认。但它解决的是**从 0 到 0.5** 的问题；从 0.5 到 1，再到 1.1、1.2，靠的是契约。
+回头看那次「订单导出」的翻车，我真正缺的不是一个更强的模型，而是一张纸——上面写清楚 `list` 还是 `records`、金额是分还是元、401 该跳哪。
 
-规范驱动开发的本质不是增加文档负担，而是**把原本藏在对话里的约束，变成机器和人共同遵守的文本**。当 AI 能跑的步骤越来越多，这份文本的价值只会越来越大——因为它是你唯一能拿来做最终裁判的东西。
+这份模板的价值不在于它多完整，而在于它逼你在写代码之前回答这些问题。当你把这些答案喂给 AI，它就不再猜；当你把它们交给同事，他们也不用再问。
 
-我现在的习惯很简单：探路用 Vibe，落地用 Spec，交付前问自己一句——**如果明天换一个人接手，他能只看仓库就明白这里为什么这么写吗？** 不能，就说明规范还差一段。
+所以下次开新模块前，先花二十分钟填这张表。**省下的，是后面两周的联调。**

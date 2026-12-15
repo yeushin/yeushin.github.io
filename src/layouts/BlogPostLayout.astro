@@ -298,4 +298,20 @@ const formattedDate = new Date(publishDate).toLocaleDateString('en-US', {
     color: var(--heading);
     font-weight: 600;
   }
+
+  /* 窄屏表格改为横向滚动，避免列被压缩到一列一个字 */
+  @media (max-width: 640px) {
+    .post-content :global(table) {
+      display: block;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .post-content :global(table th),
+    .post-content :global(table td) {
+      white-space: nowrap;
+      padding: 0.7rem 0.85rem;
+      font-size: 0.85rem;
+    }
+  }
 </style>
