@@ -30,6 +30,13 @@ html {
   --chip-active-bg: #e8e8ea;
   --chip-active-text: #131315;
 
+  /* 页面强调色：项目页 / 博客列表 / 关于页共用，与 404 页一致 */
+  --acc: #7f9dff;
+  --acc-soft: rgba(127, 157, 255, 0.1);
+  --acc-line: rgba(127, 157, 255, 0.24);
+  --acc-text: #b3c2ee;
+  --acc-contrast: #10131f;
+
   /* Piixpal 小宠物层：压在导航栏（z-index 100）之下 */
   --piix-z: 40;
 }
@@ -49,6 +56,11 @@ html[data-theme='light'] {
   --border-strong: rgba(0, 0, 0, 0.2);
   --chip-active-bg: #18181b;
   --chip-active-text: #ffffff;
+  --acc: #4f63c8;
+  --acc-soft: rgba(79, 99, 200, 0.07);
+  --acc-line: rgba(79, 99, 200, 0.2);
+  --acc-text: #46568c;
+  --acc-contrast: #ffffff;
 }
 
 body {
@@ -133,4 +145,34 @@ code {
   &:hover {
     background: #ffffff;
   }
+}
+
+/* ===== 页面背景层（项目页 / 博客列表 / 关于页共用） =====
+   与 404 页保持同一套视觉：冷色光晕 + 像素网格 */
+.page-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 55% 32% at 62% 0%, rgba(127, 157, 255, 0.14), transparent 70%),
+    radial-gradient(ellipse 42% 34% at 6% 58%, rgba(127, 157, 255, 0.06), transparent 72%);
+}
+
+html[data-theme='light'] .page-glow {
+  background:
+    radial-gradient(ellipse 55% 32% at 62% 0%, rgba(127, 157, 255, 0.2), transparent 70%),
+    radial-gradient(ellipse 42% 34% at 6% 58%, rgba(127, 157, 255, 0.1), transparent 72%);
+}
+
+.page-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 48px 48px;
+  -webkit-mask-image: radial-gradient(ellipse 75% 45% at 50% 6%, #000 8%, transparent 76%);
+  mask-image: radial-gradient(ellipse 75% 45% at 50% 6%, #000 8%, transparent 76%);
+  opacity: 0.5;
 }

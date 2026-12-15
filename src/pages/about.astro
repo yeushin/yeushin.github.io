@@ -5,6 +5,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
 <BaseLayout title="About" titleKey="about.metaTitle" description="A little about me" descriptionKey="about.metaDesc">
   <section class="about-page">
+    <!-- 背景：与 404 / 项目页一致的冷色光晕 + 像素网格 -->
+    <div class="page-glow" aria-hidden="true"></div>
+    <div class="page-grid" aria-hidden="true"></div>
+
     <div class="about-bg" aria-hidden="true">
       <piix-image-fx src="/images/about/cat.webp" effect="dots" palette="lime"></piix-image-fx>
     </div>
@@ -251,11 +255,11 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       border-radius: 50%;
       background: conic-gradient(
         from 0deg,
-        rgba(110, 168, 255, 0) 0deg,
-        #6ea8ff 90deg,
+        rgba(127, 157, 255, 0) 0deg,
+        #7f9dff 90deg,
         #b388ff 180deg,
         #7ef2ff 270deg,
-        rgba(110, 168, 255, 0) 360deg
+        rgba(127, 157, 255, 0) 360deg
       );
       opacity: 0;
       transition: opacity 0.35s ease;
@@ -268,8 +272,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       transform: perspective(480px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg))
         scale(1.05);
       box-shadow:
-        0 16px 36px -14px rgba(92, 140, 255, 0.55),
-        0 0 26px -8px rgba(126, 200, 255, 0.45);
+        0 16px 36px -14px rgba(127, 157, 255, 0.55),
+        0 0 26px -8px rgba(126, 200, 255, 0.42);
 
       &::before {
         opacity: 0.9;
@@ -362,9 +366,9 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     }
 
     &:hover {
-      background: var(--chip-active-bg);
-      border-color: var(--chip-active-bg);
-      color: var(--chip-active-text);
+      background: var(--acc);
+      border-color: var(--acc);
+      color: var(--acc-contrast);
 
       svg {
         transform: translateX(3px);
