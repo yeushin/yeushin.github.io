@@ -28,7 +28,7 @@ export const ui = {
 
     'about.metaTitle': 'About',
     'about.metaDesc': 'A little about me',
-    'about.hi': "Hi, I'm shin",
+    'about.hi': "Hi, I'm Shin",
     'about.tagline': 'iOS & Web Developer',
     'about.section1': 'About me',
     'about.p2':
@@ -72,7 +72,7 @@ export const ui = {
 
     'about.metaTitle': '关于我',
     'about.metaDesc': '了解一下我',
-    'about.hi': '你好，我是 shin',
+    'about.hi': '你好，我是 Shin',
     'about.tagline': 'iOS / Web 前端开发工程师',
     'about.section1': '关于我',
     'about.p2': '一名热爱编程的开发者，喜欢探索技术，也享受创造的过程。',
