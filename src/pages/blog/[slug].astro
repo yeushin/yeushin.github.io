@@ -15,6 +15,10 @@ export async function getStaticPaths() {
 // 获取当前文章
 const { post } = Astro.props;
 const { Content } = await post.render();
+
+// 按约 400 字/分钟估算阅读时长（含代码），最少 1 分钟
+const charCount = (post.body ?? '').replace(/\s+/g, '').length;
+const readingMinutes = Math.max(1, Math.round(charCount / 400));
 ---
 
 <BlogPostLayout
@@ -23,6 +27,7 @@ const { Content } = await post.render();
   publishDate={post.data.publishDate.toString()}
   tags={post.data.tags}
   cover={post.data.cover}
+  readingTime={`${readingMinutes} min read`}
 >
   <Content />
 </BlogPostLayout>
