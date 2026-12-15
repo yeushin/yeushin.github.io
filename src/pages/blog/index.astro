@@ -24,7 +24,9 @@ sortedPosts.forEach((post) => {
     <div class="container">
       <header class="list-header">
         <h1 data-i18n="blog.heading">All posts</h1>
-        <p class="post-count" data-post-count>{sortedPosts.length} posts</p>
+        <p class="post-count" data-post-count data-zh={`共 ${sortedPosts.length} 篇`}>
+          {sortedPosts.length} posts
+        </p>
       </header>
 
       <!-- 标签筛选：静态构建时读不到 query，实际筛选与选中态由客户端脚本完成 -->
@@ -48,30 +50,26 @@ sortedPosts.forEach((post) => {
         {sortedPosts.map((post) => {
           const tags = post.data.tags ?? [];
           const date = new Date(post.data.publishDate);
+          // 月份与完整日期都预先备好中英两版，由首屏 i18n 同步切换，避免闪烁
+          const monthEn = date.toLocaleDateString('en-US', { month: 'short' });
+          const monthZh = `${date.getMonth() + 1}月`;
+          const dateEn = date.toLocaleDateString('en-US', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
+          });
+          const dateZh = `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`;
           return (
-            <a
-              href={`/blog/${post.slug}/`}
-              class="list-item"
-              data-tags={JSON.stringify(tags)}
-              data-date={post.data.publishDate.toISOString()}
-            >
+            <a href={`/blog/${post.slug}/`} class="list-item" data-tags={JSON.stringify(tags)}>
               <div class="item-date">
                 <span class="day">{date.getDate()}</span>
-                <span class="month">
-                  {date.toLocaleDateString('en-US', { month: 'short' })}
-                </span>
+                <span class="month" data-zh={monthZh}>{monthEn}</span>
               </div>
               <div class="item-content">
                 <h2>{post.data.title}</h2>
                 {post.data.description && <p>{post.data.description}</p>}
                 <div class="item-meta">
-                  <span class="date meta-date">
-                    {date.toLocaleDateString('en-US', {
-                      year: 'numeric',
-                      month: 'long',
-                      day: 'numeric',
-                    })}
-                  </span>
+                  <span class="date meta-date" data-zh={dateZh}>{dateEn}</span>
                   {tags.slice(0, 3).map((tag) => (
                     <span class="tag">#{tag}</span>
                   ))}
@@ -91,7 +89,8 @@ sortedPosts.forEach((post) => {
 </BaseLayout>
 
 <script>
-  // 静态站点无法在构建时读取 ?tag=，这里在客户端完成筛选、选中态与日期本地化
+  // 静态站点无法在构建时读取 ?tag=，这里在客户端完成筛选、选中态与篇数统计
+  // 日期等文案由 BaseLayout 的首屏 i18n 同步切换，这里不再处理
   import { getLang, t, type Lang } from '../../i18n/ui';
 
   const chips = Array.from(document.querySelectorAll('.tag-chip')) as HTMLElement[];
@@ -107,26 +106,6 @@ sortedPosts.forEach((post) => {
       const show = !tag || tags.includes(tag);
       item.hidden = !show;
       if (show) visible += 1;
-
-      const iso = item.dataset.date;
-      if (iso) {
-        const date = new Date(iso);
-        if (!Number.isNaN(date.getTime())) {
-          const locale = lang === 'zh' ? 'zh-CN' : 'en-US';
-          const day = item.querySelector('.day');
-          const month = item.querySelector('.month');
-          const metaDate = item.querySelector('.meta-date');
-          if (day) day.textContent = String(date.getDate());
-          if (month) month.textContent = date.toLocaleDateString(locale, { month: 'short' });
-          if (metaDate) {
-            metaDate.textContent = date.toLocaleDateString(locale, {
-              year: 'numeric',
-              month: 'long',
-              day: 'numeric',
-            });
-          }
-        }
-      }
     });
 
     chips.forEach((chip) => {

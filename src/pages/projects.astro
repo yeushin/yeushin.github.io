@@ -207,30 +207,6 @@ import {
     sections.forEach((section) => observer.observe(section));
   }
 
-  // 页面文案双语切换：英文服务端直出，中文取自 data-zh
-  const readLang = () => {
-    try {
-      const saved = localStorage.getItem('lang');
-      if (saved === 'zh' || saved === 'en') return saved;
-    } catch {}
-    return 'en';
-  };
-
-  const applyLang = (lang) => {
-    const zh = lang === 'zh';
-
-    document.querySelectorAll('[data-zh]').forEach((el) => {
-      // 首次切换时把英文原文缓存下来，之后可以直接还原
-      if (!el.dataset.en) {
-        el.dataset.en = (el.textContent || '').replace(/\s+/g, ' ').trim();
-      }
-      el.textContent = zh ? el.dataset.zh : el.dataset.en;
-    });
-  };
-
-  applyLang(readLang());
-  document.addEventListener('languagechange', (event) => applyLang(event.detail?.lang ?? readLang()));
-
   // 简历菜单：点击图标展开，选择 Web / iOS 版本；点外部或按 Esc 收起
   const resumeBlocks = [...document.querySelectorAll('.resume')];
 
